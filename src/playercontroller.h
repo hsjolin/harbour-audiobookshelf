@@ -47,9 +47,11 @@ public:
     QString coverUrl() const { return m_coverUrl; }
     QString sessionId() const { return m_sessionId; }
 
-    // Starta uppspelning av ett biblioteksobjekt (återupptar vid sparad position)
+    // Starta uppspelning av ett biblioteksobjekt (återupptar vid sparad position).
+    // episodeId används för poddavsnitt.
     Q_INVOKABLE void play(const QString &itemId, const QString &title,
-                          const QString &author, double resumeTime = -1);
+                          const QString &author, double resumeTime = -1,
+                          const QString &episodeId = QString());
     Q_INVOKABLE void togglePlayPause();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void seek(qint64 positionMs);
@@ -85,6 +87,7 @@ private:
     int m_pendingSessionRequest;
     double m_pendingResumeTime;
     QString m_itemId;
+    QString m_episodeId;  // poddavsnitt (tomt för böcker)
     QString m_title;
     QString m_author;
     QString m_coverUrl;

@@ -61,9 +61,10 @@ public:
     Q_INVOKABLE int getLibraryItems(const QString &libraryId);
     Q_INVOKABLE int getContinueListening();
     Q_INVOKABLE int getItem(const QString &itemId);
-    Q_INVOKABLE int getMediaProgress(const QString &itemId);
-    Q_INVOKABLE int startPlaybackSession(const QString &itemId);
-    Q_INVOKABLE int updateMediaProgress(const QString &itemId, double time, double duration);
+    Q_INVOKABLE int getMediaProgress(const QString &itemId, const QString &episodeId = QString());
+    Q_INVOKABLE int startPlaybackSession(const QString &itemId, const QString &episodeId = QString());
+    Q_INVOKABLE int updateMediaProgress(const QString &itemId, double time, double duration,
+                                         const QString &episodeId = QString());
 
     // Bygg full URL för omslag (token i query så Image kan ladda den)
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;

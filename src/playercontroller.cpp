@@ -65,7 +65,8 @@ void PlayerController::setItemInfo(const QString &itemId, const QString &title, 
 }
 
 void PlayerController::play(const QString &itemId, const QString &title,
-                            const QString &author, double resumeTime)
+                            const QString &author, double resumeTime,
+                            const QString &episodeId)
 {
     // Stoppa eventuell pågående uppspelning först
     m_player->stop();
@@ -74,9 +75,10 @@ void PlayerController::play(const QString &itemId, const QString &title,
     emit sessionIdChanged();
 
     setItemInfo(itemId, title, author);
+    m_episodeId = episodeId;
 
     m_pendingResumeTime = resumeTime;
-    m_pendingSessionRequest = m_client->startPlaybackSession(itemId);
+    m_pendingSessionRequest = m_client->startPlaybackSession(itemId, episodeId);
 }
 
 void PlayerController::onSessionStarted(int id, const QVariantMap &result)
@@ -187,6 +189,7 @@ void PlayerController::stop()
     m_player->stop();
     saveProgress();
     m_itemId.clear();
+    m_episodeId.clear();
     m_sessionId.clear();
     emit hasItemChanged();
     emit sessionIdChanged();
@@ -221,5 +224,6 @@ void PlayerController::saveProgress()
         return;
     m_client->updateMediaProgress(m_itemId,
                                   m_player->position() / 1000.0,
-                                  m_player->duration() / 1000.0);
+                                  m_player->duration() / 1000.0,
+                                  m_episodeId);
 }

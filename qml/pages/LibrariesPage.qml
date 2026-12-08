@@ -69,7 +69,8 @@ Page {
                         anchors.fill: parent
                         onClicked: pageStack.push(Qt.resolvedUrl("BookDetailsPage.qml"), {
                             "itemId": modelData.id,
-                            "item": modelData
+                            "item": modelData,
+                            "episodeId": modelData.episodeId || ""
                         })
                     }
                 }

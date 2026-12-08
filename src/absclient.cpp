@@ -393,12 +393,15 @@ int AbsClient::getItem(const QString &itemId)
     return apiGet("/api/items/" + itemId);
 }
 
-int AbsClient::getMediaProgress(const QString &itemId)
+int AbsClient::getMediaProgress(const QString &itemId, const QString &episodeId)
 {
-    return apiGet("/api/me/progress/" + itemId);
+    QString path = "/api/me/progress/" + itemId;
+    if (!episodeId.isEmpty())
+        path += "/" + episodeId;
+    return apiGet(path);
 }
 
-int AbsClient::startPlaybackSession(const QString &itemId)
+int AbsClient::startPlaybackSession(const QString &itemId, const QString &episodeId)
 {
     QVariantMap deviceInfo;
     deviceInfo.insert("clientName", "Sailfish Audiobookshelf");
@@ -409,10 +412,14 @@ int AbsClient::startPlaybackSession(const QString &itemId)
     // Direktuppspelning: QMediaPlayer kan inte spela serverns HLS-transkodning,
     // och utan detta väljer moderna servrar alltid transkodning.
     body.insert("forceDirectPlay", true);
-    return apiPost("/api/items/" + itemId + "/play", body);
+    QString path = "/api/items/" + itemId + "/play";
+    if (!episodeId.isEmpty())
+        path += "/" + episodeId;
+    return apiPost(path, body);
 }
 
-int AbsClient::updateMediaProgress(const QString &itemId, double time, double duration)
+int AbsClient::updateMediaProgress(const QString &itemId, double time, double duration,
+                                   const QString &episodeId)
 {
     QVariantMap body;
     body.insert("time", time);
@@ -420,7 +427,10 @@ int AbsClient::updateMediaProgress(const QString &itemId, double time, double du
     // progress 0..1 krävs av servern när time/duration anges
     if (duration > 0)
         body.insert("progress", time / duration);
-    return apiPatch("/api/me/progress/" + itemId, body);
+    QString path = "/api/me/progress/" + itemId;
+    if (!episodeId.isEmpty())
+        path += "/" + episodeId;
+    return apiPatch(path, body);
 }
 
 QString AbsClient::coverUrl(const QString &itemId) const

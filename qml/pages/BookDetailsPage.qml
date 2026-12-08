@@ -2,14 +2,19 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Detaljsida för ett biblioteksobjekt: omslag, metadata, förlopp och uppspelning.
+// För poddar visas en lista över avsnitt som kan spelas var för sig.
 Page {
     id: detailsPage
 
     property string itemId: ""
+    // Satt när sidan öppnas från "Fortsätt lyssna" för ett poddavsnitt
+    property string episodeId: ""
     property var item: null
     property var progress: null
     property int pendingItem: -1
     property int pendingProgress: -1
+
+    property bool isPodcast: item !== null && item.mediaType === "podcast"
 
     SilicaFlickable {
         anchors.fill: parent
@@ -19,7 +24,7 @@ Page {
         PullDownMenu {
             MenuItem {
                 text: "Spela upp"
-                enabled: detailsPage.item !== null
+                enabled: detailsPage.item !== null && !isPodcast
                 onClicked: startPlayback(false)
             }
             MenuItem {
@@ -109,8 +114,58 @@ Page {
 
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: hasProgress() ? "Fortsätt lyssna" : "Spela upp"
+                text: isPodcast
+                      ? (detailsPage.episodeId.length > 0 ? "Fortsätt lyssna" : "Välj avsnitt nedan")
+                      : (hasProgress() ? "Fortsätt lyssna" : "Spela upp")
+                enabled: !isPodcast || detailsPage.episodeId.length > 0
                 onClicked: startPlayback(false)
+            }
+
+            // Podd: avsnittslista
+            SectionHeader {
+                visible: isPodcast
+                text: "Avsnitt"
+            }
+            Column {
+                visible: isPodcast
+                width: parent.width
+
+                Repeater {
+                    model: isPodcast && item !== null && item.media !== null && item.media.episodes
+                           ? item.media.episodes : []
+
+                    ListItem {
+                        id: episodeItem
+                        contentHeight: Theme.itemSizeSmall
+                        highlighted: modelData.id === detailsPage.episodeId
+                        onClicked: detailsPage.playEpisode(modelData)
+
+                        Column {
+                            x: Theme.horizontalPageMargin
+                            width: parent.width - 2 * Theme.horizontalPageMargin
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.paddingSmall
+
+                            Label {
+                                width: parent.width
+                                truncationMode: TruncationMode.Fade
+                                font.pixelSize: Theme.fontSizeMedium
+                                color: episodeItem.highlighted ? Theme.highlightColor : Theme.primaryColor
+                                text: modelData.title || "Avsnitt"
+                            }
+                            Label {
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: {
+                                    if (!modelData.duration)
+                                        return ""
+                                    var mins = Math.floor(modelData.duration / 60)
+                                    return mins + " min"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -128,7 +183,43 @@ Page {
         return detailsPage.progress !== null && detailsPage.progress.progress > 0
     }
 
+    function findEpisode(epId) {
+        if (!item || !item.media || !item.media.episodes)
+            return null
+        for (var i = 0; i < item.media.episodes.length; i++) {
+            if (item.media.episodes[i].id === epId)
+                return item.media.episodes[i]
+        }
+        return null
+    }
+
+    function playEpisode(ep) {
+        // resumeTime -1: servern återupptar automatiskt vid avsnittets sparade position
+        player.play(detailsPage.itemId,
+                    ep.title || "",
+                    metadata.title || "",
+                    -1,
+                    ep.id)
+        pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
+    }
+
     function startPlayback(fromStart) {
+        if (isPodcast) {
+            // Podd: spela avsnittet som länkades hit (från "Fortsätt lyssna")
+            var ep = findEpisode(detailsPage.episodeId)
+            if (!ep)
+                return
+            var epResume = -1
+            if (!fromStart && hasProgress())
+                epResume = detailsPage.progress.time
+            player.play(detailsPage.itemId,
+                        ep.title || "",
+                        metadata.title || "",
+                        epResume,
+                        ep.id)
+            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
+            return
+        }
         var resume = -1
         if (!fromStart && hasProgress())
             resume = detailsPage.progress.time
@@ -141,7 +232,7 @@ Page {
 
     function refresh() {
         pendingItem = absClient.getItem(itemId)
-        pendingProgress = absClient.getMediaProgress(itemId)
+        pendingProgress = absClient.getMediaProgress(itemId, detailsPage.episodeId)
     }
 
     onStatusChanged: {
