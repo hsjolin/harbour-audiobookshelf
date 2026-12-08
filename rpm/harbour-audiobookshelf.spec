@@ -14,6 +14,10 @@ En native Sailfish OS-klient (Qt/QML + Silica) för Audiobookshelf.
 Logga in mot en Audiobookshelf-server, bläddra i bibliotek, fortsätt
 lyssna och spela upp ljudböcker med progress-synkronisering.
 
+%changelog
+* Thu Feb 12 2026 hsjolin <hsjolin@users.noreply.github.com> - 0.1.0-1
+- Initial release: login, libraries, continue listening, player with progress sync
+
 %prep
 %setup -q
 
