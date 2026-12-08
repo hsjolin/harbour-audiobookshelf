@@ -141,8 +141,10 @@ Page {
                         onClicked: detailsPage.playEpisode(modelData)
 
                         Column {
-                            x: Theme.horizontalPageMargin
-                            width: parent.width - 2 * Theme.horizontalPageMargin
+                            anchors.left: parent.left
+                            anchors.leftMargin: Theme.horizontalPageMargin
+                            anchors.right: playIcon.left
+                            anchors.rightMargin: Theme.paddingMedium
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: Theme.paddingSmall
 
@@ -163,6 +165,15 @@ Page {
                                     return mins + " min"
                                 }
                             }
+                        }
+
+                        IconButton {
+                            id: playIcon
+                            anchors.right: parent.right
+                            anchors.rightMargin: Theme.horizontalPageMargin
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon.source: "image://theme/icon-m-play"
+                            onClicked: detailsPage.playEpisode(modelData)
                         }
                     }
                 }
@@ -236,7 +247,7 @@ Page {
     }
 
     onStatusChanged: {
-        if (status === PageStatus.Active && item === null)
+        if (status === PageStatus.Active)
             refresh()
     }
 

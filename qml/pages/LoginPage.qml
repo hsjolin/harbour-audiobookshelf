@@ -10,7 +10,6 @@ Page {
 
     property bool busy: false
     property string errorText: ""
-    property bool showPassword: false
 
     SilicaFlickable {
         anchors.fill: parent
@@ -72,26 +71,12 @@ Page {
                 id: passwordField
                 width: parent.width
                 label: "Lösenord"
-                // Tillåt att lösenordet visas: gör även långtryck-klistra
-                // och felkontroll möjlig
-                echoMode: showPassword ? TextInput.Normal : TextInput.Password
+                // Utan Qt.ImhHiddenText fungerar den inbyggda inklistringen
+                // (tangentbordet/urklipp); texten döljs ändå via echoMode och
+                // PasswordFieldens egna visa-knapp finns kvar.
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.onClicked: doLogin()
-            }
-
-            // Klistra in/visa: Sailfish erbjuder inte alltid klistra-menyn
-            // i dolda lösenordsfält
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.paddingMedium
-                Button {
-                    text: "Klistra in"
-                    onClicked: passwordField.paste()
-                }
-                Button {
-                    text: showPassword ? "Dölj" : "Visa"
-                    onClicked: loginPage.showPassword = !loginPage.showPassword
-                }
             }
 
             Button {
