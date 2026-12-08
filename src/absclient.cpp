@@ -1,8 +1,11 @@
 #include "absclient.h"
 
 #include <QNetworkRequest>
+#include <QBuffer>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
+#include <QJsonValue>
 #include <QSettings>
 
 AbsClient::AbsClient(QObject *parent)
@@ -66,8 +69,6 @@ QNetworkReply *AbsClient::sendRequest(QNetworkAccessManager::Operation op,
     QUrl url(normalizedUrl(path));
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                     QNetworkRequest::NoLessSafeRedirectPolicy);
     if (authRequired && !m_token.isEmpty())
         req.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
 
@@ -87,9 +88,13 @@ QNetworkReply *AbsClient::sendRequest(QNetworkAccessManager::Operation op,
         reply = m_nam.deleteResource(req);
         break;
     default:
-        // PATCH stöds inte av QNetworkAccessManager före Qt 5.9 på alla
-        // plattformar, så vi skickar den som eget verb via sendCustomRequest.
-        reply = m_nam.sendCustomRequest(req, "PATCH", payload);
+        // PATCH skickas som eget verb via sendCustomRequest. I Qt 5.6 tar
+        // den en QIODevice*, så payload lindas in i en QBuffer som lever
+        // tills svaret är klart (parent = reply).
+        QBuffer *buffer = new QBuffer(&payload);
+        buffer->open(QIODevice::ReadOnly);
+        reply = m_nam.sendCustomRequest(req, "PATCH", buffer);
+        buffer->setParent(reply);
         break;
     }
     reply->setProperty("requestId", m_nextId);
@@ -129,7 +134,7 @@ void AbsClient::onReplyFinished()
     // Särskilt fall: lyckad inloggning — spara token från svaret
     if (isLogin) {
         QJsonDocument loginDoc = QJsonDocument::fromJson(data);
-        QVariantMap user = loginDoc.object().value("user").toMap();
+        QVariantMap user = loginDoc.object().value("user").toObject().toVariantMap();
         QString accessToken = user.value("accessToken").toString();
         if (accessToken.isEmpty())
             accessToken = user.value("token").toString();

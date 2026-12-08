@@ -1,6 +1,7 @@
 #include <QGuiApplication>
-#include <QQmlApplicationEngine>
+#include <QQuickView>
 #include <QQmlContext>
+#include <QScopedPointer>
 #include <QSettings>
 
 #include <sailfishapp.h>
@@ -18,10 +19,11 @@ int main(int argc, char *argv[])
     AbsClient *client = new AbsClient(app);
     PlayerController *player = new PlayerController(client, app);
 
-    QQmlApplicationEngine *engine = SailfishApp::createView();
-    engine->rootContext()->setContextProperty("absClient", client);
-    engine->rootContext()->setContextProperty("player", player);
-    engine->load(SailfishApp::pathTo(QStringLiteral("qml/harbour-audiobookshelf.qml")));
+    QScopedPointer<QQuickView> view(SailfishApp::createView());
+    view->rootContext()->setContextProperty("absClient", client);
+    view->rootContext()->setContextProperty("player", player);
+    view->setSource(SailfishApp::pathTo(QStringLiteral("qml/harbour-audiobookshelf.qml")));
+    view->show();
 
     return app->exec();
 }
