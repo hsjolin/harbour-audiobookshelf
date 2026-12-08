@@ -8,10 +8,6 @@ on:
     tags:
       - 'v*.*.*'
 
-env:
-  # Sailfish SDK i Docker — samma miljö som lokalt `sfdk build`
-  SDK_IMAGE: coderus/sailfishos-sdk:latest
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,8 +21,10 @@ jobs:
       - name: Checka ut källkod
         uses: actions/checkout@v4
 
+      # Sailfish SDK i Docker — samma miljö som lokalt `sfdk build`.
+      # Obs: `uses:` får inte innehålla ${{ }}-uttryck, bilden står därför direkt.
       - name: Bygg RPM i Sailfish SDK
-        uses: docker://${{ env.SDK_IMAGE }}
+        uses: docker://coderus/sailfishos-sdk:latest
         with:
           args: sh scripts/build-rpm.sh ${{ matrix.target }}
 
