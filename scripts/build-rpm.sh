@@ -4,8 +4,14 @@
 #   usage: ./scripts/build-rpm.sh SailfishOS-latest-aarch64
 set -e
 
-TARGET="${1:-SailfishOS-latest-aarch64}"
+TARGET="${1:-SailfishOS-5.2.0.15-aarch64}"
 cd "$(dirname "$0")/.."
+
+# I CI körs containern som root med HOME pekandes mot en katalog utan skrivrätt
+# för mb2 — säkerställ ett skrivbart HOME först.
+if [ ! -w "${HOME:-/nonexistent}" ]; then
+    export HOME=/tmp
+fi
 
 # RPMS/ skapas i nuvarande katalog (repo-roten) automatiskt av mb2
 mb2 -t "$TARGET" -s rpm/harbour-audiobookshelf.spec build

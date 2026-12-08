@@ -28,6 +28,8 @@ jobs:
         uses: docker://coderus/sailfishos-platform-sdk:5.2.0.15
         with:
           args: sh scripts/build-rpm.sh ${{ matrix.target }}
+          # root så att .mb2 och RPMS/ kan skrivas i /github/workspace
+          options: --user root
 
       - name: Ladda upp RPM som artefakt
         uses: actions/upload-artifact@v4
