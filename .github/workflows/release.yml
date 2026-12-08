@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - SailfishOS-5.2.0.15-aarch64
-          - SailfishOS-5.2.0.15-armv7hl
+          - SailfishOS-latest-aarch64
+          - SailfishOS-latest-armv7hl
     steps:
       - name: Checka ut källkod
         uses: actions/checkout@v4
