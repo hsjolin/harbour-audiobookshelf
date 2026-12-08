@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "pages"
 
 // Appens huvudfönster. Växlar mellan inloggningssidan och biblioteksvyn
 // beroende på om en sparad session finns.
