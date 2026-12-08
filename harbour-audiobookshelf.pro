@@ -23,4 +23,3 @@ OTHER_FILES += \
     qml/components/*.qml \
     harbour-audiobookshelf.desktop \
     rpm/harbour-audiobookshelf.spec \
-    rpm/harbour-audiobookshelf.yaml
