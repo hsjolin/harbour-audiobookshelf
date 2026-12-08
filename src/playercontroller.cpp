@@ -125,7 +125,11 @@ void PlayerController::onSessionFailed(int id, const QString &message)
     if (id != m_pendingSessionRequest)
         return;
     m_pendingSessionRequest = -1;
-    emit playbackError(message);
+    // 404 från /play betyder att objektet saknar ljudspår (t.ex. e-bok)
+    if (message.contains("HTTP 404"))
+        emit playbackError(tr("Objektet saknar ljudspår och kan inte spelas upp (kan vara en e-bok)."));
+    else
+        emit playbackError(message);
 }
 
 void PlayerController::togglePlayPause()

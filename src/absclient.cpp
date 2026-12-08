@@ -112,8 +112,10 @@ void AbsClient::onReplyFinished()
     reply->deleteLater();
 
     if (reply->error() != QNetworkReply::NoError) {
-        QString msg = reply->errorString();
         int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        QString msg = reply->errorString();
+        if (status > 0)
+            msg = QString("%1 (HTTP %2)").arg(msg).arg(status);
         if (isLogin) {
             emit loginFailed(status == 401 || status == 403
                              ? tr("Fel användarnamn eller lösenord.")

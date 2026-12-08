@@ -7,6 +7,8 @@ Page {
     allowedOrientations: Orientation.All
     backNavigation: player.playing ? false : true
 
+    property string errorText: ""
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: playerColumn.height
@@ -41,6 +43,16 @@ Page {
                     color: Theme.rgba(Theme.highlightBackgroundColor, 0.3)
                     visible: cover.status !== Image.Ready
                 }
+            }
+
+            Label {
+                visible: playerPage.errorText.length > 0
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                x: Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                color: Theme.errorColor
+                font.pixelSize: Theme.fontSizeSmall
+                text: playerPage.errorText
             }
 
             Column {
@@ -112,21 +124,19 @@ Page {
             Row {
                 width: parent.width
                 spacing: Theme.paddingMedium
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon.source: "image://theme/icon-m-rewind"
+                Button {
+                    width: (parent.width - Theme.paddingMedium * 2) / 3
+                    text: "-15 s"
                     onClicked: player.seekRelative(-15000)
                 }
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.itemSizeLarge
-                    height: width
-                    icon.source: player.playing ? "image://theme/icon-l-pause" : "image://theme/icon-l-play"
+                Button {
+                    width: (parent.width - Theme.paddingMedium * 2) / 3
+                    text: player.playing ? "Paus" : "Spela"
                     onClicked: player.togglePlayPause()
                 }
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon.source: "image://theme/icon-m-forward"
+                Button {
+                    width: (parent.width - Theme.paddingMedium * 2) / 3
+                    text: "+30 s"
                     onClicked: player.seekRelative(30000)
                 }
             }
@@ -164,6 +174,9 @@ Page {
 
     Connections {
         target: player
-        onPlaybackError: console.log("Uppspelningsfel: " + message)
+        onPlaybackError: {
+            playerPage.errorText = message
+            console.log("Uppspelningsfel: " + message)
+        }
     }
 }
