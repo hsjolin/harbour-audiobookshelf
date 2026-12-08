@@ -7,7 +7,8 @@ set -e
 TARGET="${1:-SailfishOS-latest-aarch64}"
 cd "$(dirname "$0")/.."
 
-mb2 -t "$TARGET" -s rpm/harbour-audiobookshelf.spec -b . build
+# RPMS/ skapas i nuvarande katalog (repo-roten) automatiskt av mb2
+mb2 -t "$TARGET" -s rpm/harbour-audiobookshelf.spec build
 
 mkdir -p dist
 cp RPMS/*/harbour-audiobookshelf-*.rpm dist/

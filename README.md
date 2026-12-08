@@ -62,7 +62,7 @@ appen utan egen server:
 Bygg lokalt innan du taggar, för att vara säker på att releasen fungerar:
 
 ```sh
-./scripts/build-rpm.sh SailfishOS-latest-aarch64
+./scripts/build-rpm.sh SailfishOS-5.2.0.15-aarch64
 ```
 
 ## Projektstruktur
