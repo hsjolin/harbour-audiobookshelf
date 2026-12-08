@@ -12,8 +12,6 @@ permissions:
   contents: write   # krävs för att softprops/action-gh-release ska få skapa releasen
 
 jobs:
-
-jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
