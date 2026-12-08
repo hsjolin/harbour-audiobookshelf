@@ -2,17 +2,31 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Inloggningssida: server-URL, användarnamn och lösenord.
+// Server-URL och inloggningsuppgifter cachelas; vid appstart loggas man
+// in automatiskt om sparade uppgifter finns.
 Page {
     id: loginPage
     allowedOrientations: Orientation.Portrait
 
     property bool busy: false
     property string errorText: ""
+    property bool showPassword: false
 
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height
         contentWidth: parent.width
+
+        PullDownMenu {
+            MenuItem {
+                text: "Glöm sparad inloggning"
+                onClicked: {
+                    absClient.forgetCredentials()
+                    usernameField.text = ""
+                    passwordField.text = ""
+                }
+            }
+        }
 
         Column {
             id: column
@@ -49,6 +63,7 @@ Page {
                 width: parent.width
                 label: "Användarnamn"
                 placeholderText: "användarnamn"
+                text: absClient.userName
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: passwordField.focus = true
             }
@@ -57,8 +72,26 @@ Page {
                 id: passwordField
                 width: parent.width
                 label: "Lösenord"
+                // Tillåt att lösenordet visas: gör även långtryck-klistra
+                // och felkontroll möjlig
+                echoMode: showPassword ? TextInput.Normal : TextInput.Password
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.onClicked: doLogin()
+            }
+
+            // Klistra in/visa: Sailfish erbjuder inte alltid klistra-menyn
+            // i dolda lösenordsfält
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingMedium
+                Button {
+                    text: "Klistra in"
+                    onClicked: passwordField.paste()
+                }
+                Button {
+                    text: showPassword ? "Dölj" : "Visa"
+                    onClicked: loginPage.showPassword = !loginPage.showPassword
+                }
             }
 
             Button {
@@ -81,6 +114,12 @@ Page {
         }
 
         VerticalScrollDecorator { }
+    }
+
+    Component.onCompleted: {
+        // Auto-logga in med sparade uppgifter när appen startas
+        if (absClient.autoLogin())
+            busy = true
     }
 
     function doLogin() {

@@ -9,7 +9,8 @@
 #include <QSettings>
 
 AbsClient::AbsClient(QObject *parent)
-    : QObject(parent), m_nextId(1), m_refreshing(false)
+    : QObject(parent), m_nextId(1), m_refreshing(false),
+      m_reloginPending(false), m_logoutRequested(false)
 {
     loadSession();
 }
@@ -21,6 +22,7 @@ void AbsClient::loadSession()
     m_token = s.value("auth/token").toString();
     m_refreshToken = s.value("auth/refreshtoken").toString();
     m_userName = s.value("auth/username").toString();
+    m_password = s.value("auth/password").toString();
     emit serverUrlChanged();
     emit userNameChanged();
     emit loggedInChanged();
@@ -33,7 +35,33 @@ void AbsClient::saveSession()
     s.setValue("auth/token", m_token);
     s.setValue("auth/refreshtoken", m_refreshToken);
     s.setValue("auth/username", m_userName);
+    s.setValue("auth/password", m_password);
     s.sync();
+}
+
+bool AbsClient::hasStoredCredentials() const
+{
+    return !m_serverUrl.isEmpty() && !m_userName.isEmpty() && !m_password.isEmpty();
+}
+
+bool AbsClient::autoLogin()
+{
+    if (m_logoutRequested || loggedIn() || !hasStoredCredentials())
+        return false;
+    login(m_serverUrl, m_userName, m_password);
+    return true;
+}
+
+void AbsClient::forgetCredentials()
+{
+    m_password.clear();
+    m_userName.clear();
+    m_logoutRequested = true;
+    QSettings s;
+    s.remove("auth/password");
+    s.remove("auth/username");
+    s.sync();
+    emit userNameChanged();
 }
 
 void AbsClient::logout()
@@ -46,8 +74,11 @@ void AbsClient::logout()
         QNetworkReply *reply = m_nam.post(req, QByteArray());
         connect(reply, SIGNAL(finished()), reply, SLOT(deleteLater()));
     }
+    m_logoutRequested = true;
     m_token.clear();
     m_refreshToken.clear();
+    // Användarnamn och lösenord sparas kvar så att nästa appstart kan
+    // logga in automatiskt (se forgetCredentials() för att rensa dem).
     QSettings s;
     s.remove("auth/token");
     s.remove("auth/refreshtoken");
@@ -169,6 +200,12 @@ void AbsClient::onReplyFinished()
             emit loginFailed(status == 401 || status == 403
                              ? tr("Fel användarnamn eller lösenord.")
                              : msg);
+            // Misslyckades även ominloggningen? Ge upp och logga ut.
+            if (m_reloginPending) {
+                m_reloginPending = false;
+                logout();
+                failQueuedRequests(tr("Inloggningen har gått ut. Logga in igen."));
+            }
             return;
         }
         // 401 betyder att token gått ut — logga ut användaren
@@ -196,10 +233,14 @@ void AbsClient::onReplyFinished()
         m_token = accessToken;
         m_refreshToken = user.value("refreshToken").toString();
         m_userName = user.value("username").toString();
+        m_reloginPending = false;
         saveSession();
         emit userNameChanged();
         emit loggedInChanged();
         emit loginSucceeded();
+        // Begäranden som väntade på en förnyad token (via refresh eller
+        // ominloggning): kör om dem nu.
+        resendRefreshQueue();
         return;
     }
     QJsonDocument doc = QJsonDocument::fromJson(data);
@@ -241,41 +282,65 @@ void AbsClient::onRefreshFinished()
     if (accessToken.isEmpty())
         accessToken = user.value("token").toString();
 
-    if (accessToken.isEmpty()) {
-        // Förnyelsen misslyckades — refresh-tokenen är inte längre giltig
-        failRefreshQueue();
+    if (!accessToken.isEmpty()) {
+        m_token = accessToken;
+        QString refreshToken = user.value("refreshToken").toString();
+        if (!refreshToken.isEmpty())
+            m_refreshToken = refreshToken; // tokenen roteras vid varje förnyelse
+        saveSession();
+        // Kör om de begäranden som fick 401, med samma id så att lyssnare
+        // fortfarande kan para ihop anrop och svar.
+        resendRefreshQueue();
         return;
     }
 
-    m_token = accessToken;
-    QString refreshToken = user.value("refreshToken").toString();
-    if (!refreshToken.isEmpty())
-        m_refreshToken = refreshToken; // tokenen roteras vid varje förnyelse
-    saveSession();
+    // Förnyelsen misslyckades — refresh-tokenen är inte längre giltig.
+    // Försök logga in igen med de sparade uppgifterna innan vi ger upp.
+    if (!m_reloginPending && !m_logoutRequested && hasStoredCredentials()) {
+        m_reloginPending = true;
+        login(m_serverUrl, m_userName, m_password);
+        return;
+    }
 
-    // Kör om de begäranden som fick 401, med samma id så att lyssnare
-    // fortfarande kan para ihop anrop och svar.
+    m_reloginPending = false;
+    logout();
+    failQueuedRequests(tr("Inloggningen har gått ut. Logga in igen."));
+}
+
+void AbsClient::resendRefreshQueue()
+{
     QList<PendingRetry> queue = m_refreshQueue;
     m_refreshQueue.clear();
     for (int i = 0; i < queue.size(); ++i) {
         const PendingRetry &pending = queue.at(i);
         sendRequestWithId(pending.op, pending.path, pending.body,
-                         true, pending.requestId, true);
+                          true, pending.requestId, true);
     }
 }
 
-void AbsClient::failRefreshQueue()
+void AbsClient::failQueuedRequests(const QString &message)
 {
-    logout();
     for (int i = 0; i < m_refreshQueue.size(); ++i)
-        emit requestFailed(m_refreshQueue.at(i).requestId,
-                           tr("Inloggningen har gått ut. Logga in igen."));
+        emit requestFailed(m_refreshQueue.at(i).requestId, message);
     m_refreshQueue.clear();
 }
 
 int AbsClient::login(const QString &url, const QString &username, const QString &password)
 {
     setServerUrl(url);
+    m_userName = username;
+    m_password = password;
+    m_logoutRequested = false;
+
+    // Cacha server-url och inloggningsuppgifter direkt (även om inloggningen
+    // misslyckas), så att fälten är ifyllda och auto-inloggning fungerar.
+    QSettings s;
+    s.setValue("server/url", m_serverUrl);
+    s.setValue("auth/username", m_userName);
+    s.setValue("auth/password", m_password);
+    s.sync();
+    emit userNameChanged();
+
     QVariantMap body;
     body.insert("username", username);
     body.insert("password", password);

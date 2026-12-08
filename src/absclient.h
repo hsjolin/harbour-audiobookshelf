@@ -39,6 +39,15 @@ public:
     Q_INVOKABLE void loadSession();
     Q_INVOKABLE void logout();
 
+    // Sant om server-url, användarnamn och lösenord är sparat
+    Q_INVOKABLE bool hasStoredCredentials() const;
+    // Logga in automatiskt med sparade uppgifter (endast vid appstart, inte
+    // efter att användaren aktivt valt "Logga ut"). Returnerar true om ett
+    // inloggningsförsök startades.
+    Q_INVOKABLE bool autoLogin();
+    // Ta bort sparat användarnamn och lösenord (server-url behålls)
+    Q_INVOKABLE void forgetCredentials();
+
     // Autentisering. POST /login med x-return-tokens: true
     Q_INVOKABLE int login(const QString &url, const QString &username, const QString &password);
 
@@ -98,7 +107,8 @@ private:
                                      int requestId,
                                      bool isRetry);
     void startTokenRefresh();
-    void failRefreshQueue();
+    void resendRefreshQueue();
+    void failQueuedRequests(const QString &message);
     QString normalizedUrl(const QString &path) const;
     void saveSession();
 
@@ -107,8 +117,13 @@ private:
     QString m_token;
     QString m_refreshToken;
     QString m_userName;
+    QString m_password;
     int m_nextId;
     bool m_refreshing;
+    // true när begäranden väntar på en ominloggning efter misslyckad token-förnyelse
+    bool m_reloginPending;
+    // true efter att användaren aktivt valt "Logga ut" — hindra auto-inloggning
+    bool m_logoutRequested;
     QList<PendingRetry> m_refreshQueue;
 };
 
