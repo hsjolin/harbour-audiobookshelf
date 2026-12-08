@@ -25,16 +25,17 @@ jobs:
 
       # Per-arch SDK images ship a ready-made build target
       # (the multi-arch sailfishos-platform-sdk image has none) and run as
-      # the mersdk user by default. Make the mounted workspace writable from
-      # the host first — mb2 does not resolve targets when run as root.
+      # the mersdk user by default. Build in the container's own home dir —
+      # mb2's .mb2 state does not work on the mounted workspace — and copy
+      # only the resulting RPMs back to the host workspace.
       # Valid tags: https://hub.docker.com/r/coderus/sailfishos-platform-sdk-aarch64/tags
       - name: Build RPM in Sailfish SDK
         run: |
-          chmod -R a+rwX "$GITHUB_WORKSPACE"
           docker run --rm --privileged \
-            -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$GITHUB_WORKSPACE:/out" \
+            -w /home/mersdk \
             ${{ matrix.image }} \
-            sh scripts/build-rpm.sh ${{ matrix.target }}
+            sh -c 'cp -r /src /home/mersdk/build && cd /home/mersdk/build && sh scripts/build-rpm.sh ${{ matrix.target }} && mkdir -p /out/dist && cp dist/*.rpm /out/dist/'
 
       - name: Ladda upp RPM som artefakt
         uses: actions/upload-artifact@v4
