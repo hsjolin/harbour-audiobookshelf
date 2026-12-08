@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Audiobookshelf
+Exec=harbour-audiobookshelf
+Icon=harbour-audiobookshelf
+X-Nemo-Application-Type=silica-qt5
+X-SailfishDBus=org.harbour.audiobookshelf

@@ -1,0 +1,54 @@
+# Bygger RPM-paket för Sailfish OS och publicerar dem som GitHub-release.
+# Harpoon (på telefonen) spårar repot och installerar/uppdaterar appen
+# direkt från release-assets härifrån.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+env:
+  # Sailfish SDK i Docker — samma miljö som lokalt `sfdk build`
+  SDK_IMAGE: coderus/sailfishos-sdk:latest
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - SailfishOS-latest-aarch64
+          - SailfishOS-latest-armv7hl
+    steps:
+      - name: Checka ut källkod
+        uses: actions/checkout@v4
+
+      - name: Bygg RPM i Sailfish SDK
+        uses: docker://${{ env.SDK_IMAGE }}
+        with:
+          args: sh scripts/build-rpm.sh ${{ matrix.target }}
+
+      - name: Ladda upp RPM som artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-${{ matrix.target }}
+          path: dist/*.rpm
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ladda ner alla RPM-byggen
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: rpm-*
+          merge-multiple: true
+
+      - name: Publicera GitHub-release med RPM-filer
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/harbour-audiobookshelf-*.rpm
+          generate_release_notes: true
