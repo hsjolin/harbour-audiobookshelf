@@ -23,7 +23,16 @@ make %{?_smp_mflags}
 
 %install
 rm -rf %{buildroot}
-%make_install
+# qmake's install rules do not honor DESTDIR in this SDK container,
+# so install the files explicitly instead of `make install`.
+mkdir -p %{buildroot}/usr/bin \
+         %{buildroot}/usr/share/%{name}/ \
+         %{buildroot}/usr/share/applications \
+         %{buildroot}/usr/share/icons/hicolor/86x86/apps
+install -m 755 %{name} %{buildroot}/usr/bin/%{name}
+cp -r qml/* %{buildroot}/usr/share/%{name}/
+install -m 644 %{name}.desktop %{buildroot}/usr/share/applications/
+install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/
 
 %files
 %defattr(-,root,root,-)
