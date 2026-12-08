@@ -14,24 +14,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - SailfishOS-latest-aarch64
-          - SailfishOS-latest-armv7hl
+        include:
+          - image: coderus/sailfishos-platform-sdk-aarch64:5.2.0.15
+            target: SailfishOS-5.2.0.15-aarch64
+          - image: coderus/sailfishos-platform-sdk-armv7hl:5.2.0.15
+            target: SailfishOS-5.2.0.15-armv7hl
     steps:
-      - name: Checka ut källkod
+      - name: Check out source
         uses: actions/checkout@v4
 
-      # Sailfish SDK in Docker — same environment as local `sfdk build`.
-      # Run docker explicitly: the docker:// action did not apply `options`,
-      # so --user root never reached the container and mb2 could not write
-      # .mb2/ into /github/workspace.
-      # Valid tags: https://hub.docker.com/r/coderus/sailfishos-platform-sdk/tags
+      # Per-arch SDK images ship a ready-made build target
+      # (the multi-arch sailfishos-platform-sdk image has none).
+      # Run docker explicitly with --user root so mb2 can write
+      # .mb2/ and RPMS/ into /github/workspace.
+      # Valid tags: https://hub.docker.com/r/coderus/sailfishos-platform-sdk-aarch64/tags
       - name: Build RPM in Sailfish SDK
         run: |
           docker run --rm --user root -e HOME=/tmp \
             -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
-            coderus/sailfishos-platform-sdk:5.2.0.15 \
-            sh scripts/build-rpm.sh ${{ matrix.target }}
+            ${{ matrix.image }} \
+            sh -c 'ls /srv/mer/targets && sh scripts/build-rpm.sh ${{ matrix.target }}'
 
       - name: Ladda upp RPM som artefakt
         uses: actions/upload-artifact@v4
