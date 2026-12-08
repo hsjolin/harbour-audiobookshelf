@@ -10,9 +10,14 @@
 
 AbsClient::AbsClient(QObject *parent)
     : QObject(parent), m_nextId(1), m_refreshing(false),
-      m_reloginPending(false), m_logoutRequested(false)
+      m_reloginPending(false), m_logoutRequested(false), m_loginInFlight(false)
 {
     loadSession();
+    // Automatisk inloggning vid appstart om sparade uppgifter finns men
+    // ingen giltig session — sker här så att den inte beror på vilken
+    // QML-sida som först skapas.
+    if (!loggedIn() && hasStoredCredentials())
+        login(m_serverUrl, m_userName, m_password);
 }
 
 void AbsClient::loadSession()
@@ -46,7 +51,11 @@ bool AbsClient::hasStoredCredentials() const
 
 bool AbsClient::autoLogin()
 {
-    if (m_logoutRequested || loggedIn() || !hasStoredCredentials())
+    if (m_logoutRequested || loggedIn())
+        return false;
+    if (m_loginInFlight)
+        return true; // pågår redan (t.ex. startad i konstruktorn)
+    if (!hasStoredCredentials())
         return false;
     login(m_serverUrl, m_userName, m_password);
     return true;
@@ -170,6 +179,8 @@ void AbsClient::onReplyFinished()
     int id = reply->property("requestId").toInt();
     bool isLogin = reply->property("isLogin").toBool();
     int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (isLogin)
+        m_loginInFlight = false;
 
     // Access-tokenen upphör efter ~1 timme (server >= 2.26): förnya den med
     // refresh-tokenen och kör om begäran en gång.
@@ -340,6 +351,7 @@ int AbsClient::login(const QString &url, const QString &username, const QString 
     s.setValue("auth/password", m_password);
     s.sync();
     emit userNameChanged();
+    m_loginInFlight = true;
 
     QVariantMap body;
     body.insert("username", username);

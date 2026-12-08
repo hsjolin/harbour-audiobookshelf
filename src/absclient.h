@@ -125,6 +125,8 @@ private:
     bool m_reloginPending;
     // true efter att användaren aktivt valt "Logga ut" — hindra auto-inloggning
     bool m_logoutRequested;
+    // true medan en inloggning pågår (hindrar dubbla försök)
+    bool m_loginInFlight;
     QList<PendingRetry> m_refreshQueue;
 };
 
