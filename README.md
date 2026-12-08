@@ -24,9 +24,16 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - Biblioteksvy med omslag (`GET /api/libraries/:id/items`, omslag via `/api/items/:id/cover?token=…`)
 - Detaljsida med metadata och förlopp (`GET /api/items/:id`, `GET /api/me/progress/:id`)
 - Spelare: play/paus, seek, ±15 s/30 s, hastighet 0.75–2.0×
-- Uppspelning startar en playback-session (`POST /api/items/:id/play`) och strömmar
-  direkt från `/api/items/:id/file/:ino?token=…`
+- Uppspelning startar en playback-session (`POST /api/items/:id/play` med `forceDirectPlay`)
+  och strömmar ljudet från `/public/session/:id/track/:index` — en publik rutt där
+  sessions-id:t är den enda behörigheten (server ≥ 2.22)
 - Position synkas till servern var 15:e sekund (`PATCH /api/me/progress/:id`)
+- Sedan server v2.26 upphör åtkomst-tokenen efter ~1 timme; appen förnyar den
+  automatiskt med refresh-tokenen (`POST /auth/refresh`) och gör om misslyckade anrop
+
+> **Serverkrav:** Audiobookshelf ≥ 2.22 (maj 2025) för strömning via playback-sessionen.
+> Appen begär alltid direktuppspelning (`forceDirectPlay`) eftersom QMediaPlayer
+> inte kan spela serverns HLS-transkodning.
 
 ## Bygga och köra
 
@@ -93,9 +100,11 @@ qml/pages/PlayerPage.qml       spelare
 | Fortsätt lyssna | `GET /api/me/items-in-progress` |
 | Objektdetaljer | `GET /api/items/:id` |
 | Omslag | `GET /api/items/:id/cover?token=…` |
-| Starta session | `POST /api/items/:id/play` |
+| Starta session | `POST /api/items/:id/play` (med `forceDirectPlay: true`) |
 | Hämta progress | `GET /api/me/progress/:id` |
 | Spara progress | `PATCH /api/me/progress/:id` |
-| Strömma ljud | `GET /api/items/:id/file/:ino?token=…` |
+| Strömma ljud | `GET /public/session/:id/track/:index` (ingen token, server ≥ 2.22) |
+| Förnya token | `POST /auth/refresh` (header `x-refresh-token: …`) |
 
-Servern accepterar JWT både som `Authorization: Bearer` och som `?token=` i URL:en.
+Servern accepterar JWT både som `Authorization: Bearer` och som `?token=` i URL:en
+(används för omslag), men access-tokenen upphör efter ~1 timme på servrar ≥ 2.26.

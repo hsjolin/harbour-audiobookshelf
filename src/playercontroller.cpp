@@ -92,25 +92,44 @@ void PlayerController::onSessionStarted(int id, const QVariantMap &result)
     double serverTime = result.value("currentTime").toDouble();
     double startTime = (m_pendingResumeTime >= 0) ? m_pendingResumeTime : serverTime;
 
-    // Välj första ljudspåret (direktuppspelning, ej transkodning)
     QVariantList tracks = result.value("audioTracks").toList();
     if (tracks.isEmpty()) {
         emit playbackError(tr("Objektet saknar ljudspår."));
         return;
     }
-    QVariantMap track = tracks.first().toMap();
-    QString contentUrl = track.value("contentUrl").toString();
-    m_ino = track.value("ino").toString();
-    m_durationSec = track.value("duration").toDouble();
 
-    // contentUrl är relativ (t.ex. /api/items/:id/file/:ino) — bygg absolut URL
-    QString url;
-    if (contentUrl.startsWith("http"))
-        url = contentUrl;
-    else if (!m_ino.isEmpty())
-        url = m_client->streamUrl(m_itemId, m_ino);
-    else
-        url = m_client->serverUrl() + contentUrl + (contentUrl.contains('?') ? "&" : "?") + "token=" + m_client->token();
+    // playMethod: 0 = direktuppspelning, 2 = transkodning (HLS)
+    int playMethod = result.value("playMethod").toInt();
+    if (playMethod == 2) {
+        emit playbackError(tr("Servern omkodade ljudet (HLS), vilket appen inte kan spela."));
+        return;
+    }
+
+    QVariantMap track = tracks.first().toMap();
+    m_durationSec = track.value("duration").toDouble();
+    m_ino = track.value("ino").toString();
+
+    // Ström-URL: spela filen via den publika session-rutten (server >= 2.22).
+    // Ingen token behövs och URL:en överlever att access-tokenen upphör.
+    QString url = m_client->sessionTrackUrl(m_sessionId, track.value("index").toInt());
+
+    // Äldre servrar (< 2.22): strömma filen direkt med token i URL:en
+    if (url.isEmpty()) {
+        if (!m_ino.isEmpty()) {
+            url = m_client->streamUrl(m_itemId, m_ino);
+        } else {
+            QString contentUrl = track.value("contentUrl").toString();
+            if (contentUrl.startsWith("http"))
+                url = contentUrl;
+            else if (!contentUrl.isEmpty())
+                url = m_client->serverUrl() + contentUrl
+                        + (contentUrl.contains('?') ? "&" : "?") + "token=" + m_client->token();
+        }
+    }
+    if (url.isEmpty()) {
+        emit playbackError(tr("Kunde inte skapa någon ström-URL för ljudspåret."));
+        return;
+    }
 
     m_player->setMedia(QUrl(url));
     m_player->setPlaybackRate(m_speed);

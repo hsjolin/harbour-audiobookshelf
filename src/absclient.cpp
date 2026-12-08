@@ -9,7 +9,7 @@
 #include <QSettings>
 
 AbsClient::AbsClient(QObject *parent)
-    : QObject(parent), m_nextId(1)
+    : QObject(parent), m_nextId(1), m_refreshing(false)
 {
     loadSession();
 }
@@ -19,6 +19,7 @@ void AbsClient::loadSession()
     QSettings s;
     m_serverUrl = s.value("server/url").toString();
     m_token = s.value("auth/token").toString();
+    m_refreshToken = s.value("auth/refreshtoken").toString();
     m_userName = s.value("auth/username").toString();
     emit serverUrlChanged();
     emit userNameChanged();
@@ -30,15 +31,26 @@ void AbsClient::saveSession()
     QSettings s;
     s.setValue("server/url", m_serverUrl);
     s.setValue("auth/token", m_token);
+    s.setValue("auth/refreshtoken", m_refreshToken);
     s.setValue("auth/username", m_userName);
     s.sync();
 }
 
 void AbsClient::logout()
 {
+    // Meddela servern att sessionen ska avslutas (fire-and-forget)
+    if (!m_serverUrl.isEmpty() && !m_refreshToken.isEmpty()) {
+        QNetworkRequest req(QUrl(normalizedUrl("/auth/logout")));
+        req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        req.setRawHeader("x-refresh-token", m_refreshToken.toUtf8());
+        QNetworkReply *reply = m_nam.post(req, QByteArray());
+        connect(reply, SIGNAL(finished()), reply, SLOT(deleteLater()));
+    }
     m_token.clear();
+    m_refreshToken.clear();
     QSettings s;
     s.remove("auth/token");
+    s.remove("auth/refreshtoken");
     s.sync();
     emit loggedInChanged();
 }
@@ -61,10 +73,22 @@ QString AbsClient::normalizedUrl(const QString &path) const
     return m_serverUrl + path;
 }
 
-QNetworkReply *AbsClient::sendRequest(QNetworkAccessManager::Operation op,
-                                      const QString &path,
-                                      const QVariantMap &body,
-                                      bool authRequired)
+int AbsClient::sendRequest(QNetworkAccessManager::Operation op,
+                           const QString &path,
+                           const QVariantMap &body,
+                           bool authRequired)
+{
+    int requestId = m_nextId++;
+    sendRequestWithId(op, path, body, authRequired, requestId, false);
+    return requestId;
+}
+
+QNetworkReply *AbsClient::sendRequestWithId(QNetworkAccessManager::Operation op,
+                                            const QString &path,
+                                            const QVariantMap &body,
+                                            bool authRequired,
+                                            int requestId,
+                                            bool isRetry)
 {
     QUrl url(normalizedUrl(path));
     QNetworkRequest req(url);
@@ -97,7 +121,12 @@ QNetworkReply *AbsClient::sendRequest(QNetworkAccessManager::Operation op,
         buffer->setParent(reply);
         break;
     }
-    reply->setProperty("requestId", m_nextId);
+    reply->setProperty("requestId", requestId);
+    reply->setProperty("reqOp", static_cast<int>(op));
+    reply->setProperty("reqPath", path);
+    reply->setProperty("reqBody", body);
+    reply->setProperty("authReq", authRequired);
+    reply->setProperty("isRetry", isRetry);
     connect(reply, SIGNAL(finished()), this, SLOT(onReplyFinished()));
     return reply;
 }
@@ -109,13 +138,33 @@ void AbsClient::onReplyFinished()
         return;
     int id = reply->property("requestId").toInt();
     bool isLogin = reply->property("isLogin").toBool();
+    int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+    // Access-tokenen upphör efter ~1 timme (server >= 2.26): förnya den med
+    // refresh-tokenen och kör om begäran en gång.
+    if (status == 401 && !isLogin && reply->property("authReq").toBool()
+            && !reply->property("isRetry").toBool() && !m_refreshToken.isEmpty()) {
+        PendingRetry pending;
+        pending.requestId = id;
+        pending.op = static_cast<QNetworkAccessManager::Operation>(reply->property("reqOp").toInt());
+        pending.path = reply->property("reqPath").toString();
+        pending.body = reply->property("reqBody").toMap();
+        m_refreshQueue.append(pending);
+        reply->deleteLater();
+        if (!m_refreshing)
+            startTokenRefresh();
+        return;
+    }
+
+    QString errorMsg;
+    if (reply->error() != QNetworkReply::NoError)
+        errorMsg = reply->errorString();
+    if (status > 0 && !errorMsg.isEmpty())
+        errorMsg = QString("%1 (HTTP %2)").arg(errorMsg).arg(status);
     reply->deleteLater();
 
-    if (reply->error() != QNetworkReply::NoError) {
-        int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        QString msg = reply->errorString();
-        if (status > 0)
-            msg = QString("%1 (HTTP %2)").arg(msg).arg(status);
+    if (!errorMsg.isEmpty()) {
+        QString msg = errorMsg;
         if (isLogin) {
             emit loginFailed(status == 401 || status == 403
                              ? tr("Fel användarnamn eller lösenord.")
@@ -145,6 +194,7 @@ void AbsClient::onReplyFinished()
             return;
         }
         m_token = accessToken;
+        m_refreshToken = user.value("refreshToken").toString();
         m_userName = user.value("username").toString();
         saveSession();
         emit userNameChanged();
@@ -164,6 +214,63 @@ void AbsClient::onReplyFinished()
     else
         result.insert("array", doc.array().toVariantList());
     emit requestFinished(id, result);
+}
+
+void AbsClient::startTokenRefresh()
+{
+    m_refreshing = true;
+    QNetworkRequest req(QUrl(normalizedUrl("/auth/refresh")));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    req.setRawHeader("x-refresh-token", m_refreshToken.toUtf8());
+    QNetworkReply *reply = m_nam.post(req, QByteArray());
+    connect(reply, SIGNAL(finished()), this, SLOT(onRefreshFinished()));
+}
+
+void AbsClient::onRefreshFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply)
+        return;
+    reply->deleteLater();
+    m_refreshing = false;
+
+    QByteArray data = reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
+    QJsonDocument doc = QJsonDocument::fromJson(data);
+    QVariantMap user = doc.object().value("user").toObject().toVariantMap();
+    QString accessToken = user.value("accessToken").toString();
+    if (accessToken.isEmpty())
+        accessToken = user.value("token").toString();
+
+    if (accessToken.isEmpty()) {
+        // Förnyelsen misslyckades — refresh-tokenen är inte längre giltig
+        failRefreshQueue();
+        return;
+    }
+
+    m_token = accessToken;
+    QString refreshToken = user.value("refreshToken").toString();
+    if (!refreshToken.isEmpty())
+        m_refreshToken = refreshToken; // tokenen roteras vid varje förnyelse
+    saveSession();
+
+    // Kör om de begäranden som fick 401, med samma id så att lyssnare
+    // fortfarande kan para ihop anrop och svar.
+    QList<PendingRetry> queue = m_refreshQueue;
+    m_refreshQueue.clear();
+    for (int i = 0; i < queue.size(); ++i) {
+        const PendingRetry &pending = queue.at(i);
+        sendRequestWithId(pending.op, pending.path, pending.body,
+                         true, pending.requestId, true);
+    }
+}
+
+void AbsClient::failRefreshQueue()
+{
+    logout();
+    for (int i = 0; i < m_refreshQueue.size(); ++i)
+        emit requestFailed(m_refreshQueue.at(i).requestId,
+                           tr("Inloggningen har gått ut. Logga in igen."));
+    m_refreshQueue.clear();
 }
 
 int AbsClient::login(const QString &url, const QString &username, const QString &password)
@@ -188,20 +295,17 @@ int AbsClient::login(const QString &url, const QString &username, const QString 
 
 int AbsClient::apiGet(const QString &path)
 {
-    sendRequest(QNetworkAccessManager::GetOperation, path, QVariantMap(), true);
-    return m_nextId++;
+    return sendRequest(QNetworkAccessManager::GetOperation, path, QVariantMap(), true);
 }
 
 int AbsClient::apiPost(const QString &path, const QVariantMap &body)
 {
-    sendRequest(QNetworkAccessManager::PostOperation, path, body, true);
-    return m_nextId++;
+    return sendRequest(QNetworkAccessManager::PostOperation, path, body, true);
 }
 
 int AbsClient::apiPatch(const QString &path, const QVariantMap &body)
 {
-    sendRequest(QNetworkAccessManager::CustomOperation, path, body, true);
-    return m_nextId++;
+    return sendRequest(QNetworkAccessManager::CustomOperation, path, body, true);
 }
 
 int AbsClient::getLibraries()
@@ -237,6 +341,9 @@ int AbsClient::startPlaybackSession(const QString &itemId)
     QVariantMap body;
     body.insert("deviceInfo", deviceInfo);
     body.insert("mediaPlayer", "Sailfish OS App");
+    // Direktuppspelning: QMediaPlayer kan inte spela serverns HLS-transkodning,
+    // och utan detta väljer moderna servrar alltid transkodning.
+    body.insert("forceDirectPlay", true);
     return apiPost("/api/items/" + itemId + "/play", body);
 }
 
@@ -263,4 +370,13 @@ QString AbsClient::streamUrl(const QString &itemId, const QString &ino) const
     if (m_serverUrl.isEmpty() || itemId.isEmpty() || ino.isEmpty())
         return QString();
     return m_serverUrl + "/api/items/" + itemId + "/file/" + ino + "?token=" + m_token;
+}
+
+QString AbsClient::sessionTrackUrl(const QString &sessionId, int trackIndex) const
+{
+    if (m_serverUrl.isEmpty() || sessionId.isEmpty())
+        return QString();
+    // Publik rutt (server >= 2.22): sessions-id:t är den enda behörigheten,
+    // URL:en gäller bara medan uppspelningssessionen är öppen på servern.
+    return m_serverUrl + "/public/session/" + sessionId + "/track/" + QString::number(trackIndex);
 }

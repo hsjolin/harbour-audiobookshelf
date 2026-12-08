@@ -12,10 +12,11 @@ class AbsClient;
  * PlayerController — hanterar uppspelning av en ljudbok via QMediaPlayer.
  *
  * Flöde: play(itemId) startar en playback-session på servern
- * (POST /api/items/:id/play), läser första ljudspårets contentUrl och
- * spelar upp filen direkt (token i URL:en). Position sparas löpande
- * mot servern (PATCH /api/me/progress/:id) så att "Fortsätt lyssna"
- * fungerar även från andra enheter.
+ * (POST /api/items/:id/play med forceDirectPlay), och spelar första
+ * ljudspåret via den publika session-rutten (/public/session/:id/track/:index,
+ * ingen token behövs). Position sparas löpande mot servern
+ * (PATCH /api/me/progress/:id) så att "Fortsätt lyssna" fungerar
+ * även från andra enheter.
  */
 class PlayerController : public QObject
 {
@@ -88,7 +89,7 @@ private:
     QString m_author;
     QString m_coverUrl;
     QString m_sessionId;
-    QString m_ino;       // filens ino för direktströmmning
+    QString m_ino;       // filens ino (fallback för servrar utan publika session-rutter)
     qint64 m_durationSec;
     double m_speed;
 };

@@ -6,6 +6,7 @@
 #include <QVariantMap>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QList>
 
 /**
  * AbsClient — asynkron klient för Audiobookshelf-serverns REST-API.
@@ -16,8 +17,8 @@
  * anrop och svar utan nästlade callbacks.
  *
  * Autentisering sker med Bearer-token (JWT) som sparas i QSettings.
- * Servern accepterar även token som ?token= i URL:en, vilket används
- * för omslag och ljudströmmar.
+ * Sedan server v2.26 upphör access-tokenen efter ~1 timme; en refresh-token
+ * används då för att förnya den automatiskt (POST /auth/refresh).
  */
 class AbsClient : public QObject
 {
@@ -57,8 +58,10 @@ public:
 
     // Bygg full URL för omslag (token i query så Image kan ladda den)
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
-    // Bygg ström-URL för en ljudfil (ino) med token i query
+    // Bygg ström-URL för en ljudfil (ino) med token i query (äldre servrar)
     Q_INVOKABLE QString streamUrl(const QString &itemId, const QString &ino) const;
+    // Publik session-track-URL för direktuppspelning (server >= 2.22, ingen token behövs)
+    Q_INVOKABLE QString sessionTrackUrl(const QString &sessionId, int trackIndex) const;
 
     QString token() const { return m_token; }
 
@@ -73,20 +76,40 @@ signals:
 
 private slots:
     void onReplyFinished();
+    void onRefreshFinished();
 
 private:
-    QNetworkReply *sendRequest(QNetworkAccessManager::Operation op,
-                               const QString &path,
-                               const QVariantMap &body,
-                               bool authRequired);
+    // En begäran som väntar på att köras igen efter en token-förnyelse
+    struct PendingRetry {
+        int requestId;
+        QNetworkAccessManager::Operation op;
+        QString path;
+        QVariantMap body;
+    };
+
+    int sendRequest(QNetworkAccessManager::Operation op,
+                    const QString &path,
+                    const QVariantMap &body,
+                    bool authRequired);
+    QNetworkReply *sendRequestWithId(QNetworkAccessManager::Operation op,
+                                     const QString &path,
+                                     const QVariantMap &body,
+                                     bool authRequired,
+                                     int requestId,
+                                     bool isRetry);
+    void startTokenRefresh();
+    void failRefreshQueue();
     QString normalizedUrl(const QString &path) const;
     void saveSession();
 
     QNetworkAccessManager m_nam;
     QString m_serverUrl;
     QString m_token;
+    QString m_refreshToken;
     QString m_userName;
     int m_nextId;
+    bool m_refreshing;
+    QList<PendingRetry> m_refreshQueue;
 };
 
 #endif // ABSCLIENT_H
