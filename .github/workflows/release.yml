@@ -23,8 +23,9 @@ jobs:
 
       # Sailfish SDK i Docker — samma miljö som lokalt `sfdk build`.
       # Obs: `uses:` får inte innehålla ${{ }}-uttryck, bilden står därför direkt.
+      # Giltiga taggar: https://hub.docker.com/r/coderus/sailfishos-platform-sdk/tags
       - name: Bygg RPM i Sailfish SDK
-        uses: docker://coderus/sailfishos-sdk:latest
+        uses: docker://coderus/sailfishos-platform-sdk:5.2.0.15
         with:
           args: sh scripts/build-rpm.sh ${{ matrix.target }}
 
