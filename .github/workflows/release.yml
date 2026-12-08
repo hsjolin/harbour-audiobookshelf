@@ -31,7 +31,7 @@ jobs:
       - name: Build RPM in Sailfish SDK
         run: |
           chmod -R a+rwX "$GITHUB_WORKSPACE"
-          docker run --rm \
+          docker run --rm --privileged \
             -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
             ${{ matrix.image }} \
             sh scripts/build-rpm.sh ${{ matrix.target }}
