@@ -17,6 +17,6 @@ fi
 mb2 -t "$TARGET" -s rpm/harbour-audiobookshelf.spec build
 
 mkdir -p dist
-find . -name 'harbour-audiobookshelf-*.rpm' -not -name '*-debug*' -exec cp {} dist/ \;
+find . -path ./dist -prune -o -name 'harbour-audiobookshelf-*.rpm' -not -name '*-debug*' -exec cp {} dist/ \;
 echo "Byggde:"
 ls -1 dist/
