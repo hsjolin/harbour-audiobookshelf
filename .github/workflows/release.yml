@@ -21,15 +21,17 @@ jobs:
       - name: Checka ut källkod
         uses: actions/checkout@v4
 
-      # Sailfish SDK i Docker — samma miljö som lokalt `sfdk build`.
-      # Obs: `uses:` får inte innehålla ${{ }}-uttryck, bilden står därför direkt.
-      # Giltiga taggar: https://hub.docker.com/r/coderus/sailfishos-platform-sdk/tags
-      - name: Bygg RPM i Sailfish SDK
-        uses: docker://coderus/sailfishos-platform-sdk:5.2.0.15
-        with:
-          args: sh scripts/build-rpm.sh ${{ matrix.target }}
-          # root så att .mb2 och RPMS/ kan skrivas i /github/workspace
-          options: --user root
+      # Sailfish SDK in Docker — same environment as local `sfdk build`.
+      # Run docker explicitly: the docker:// action did not apply `options`,
+      # so --user root never reached the container and mb2 could not write
+      # .mb2/ into /github/workspace.
+      # Valid tags: https://hub.docker.com/r/coderus/sailfishos-platform-sdk/tags
+      - name: Build RPM in Sailfish SDK
+        run: |
+          docker run --rm --user root -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
+            coderus/sailfishos-platform-sdk:5.2.0.15 \
+            sh scripts/build-rpm.sh ${{ matrix.target }}
 
       - name: Ladda upp RPM som artefakt
         uses: actions/upload-artifact@v4
