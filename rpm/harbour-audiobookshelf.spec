@@ -34,7 +34,7 @@ mkdir -p %{buildroot}/usr/bin \
          %{buildroot}/usr/share/applications \
          %{buildroot}/usr/share/icons/hicolor/86x86/apps
 install -m 755 %{name} %{buildroot}/usr/bin/%{name}
-cp -r qml/* %{buildroot}/usr/share/%{name}/
+cp -r qml %{buildroot}/usr/share/%{name}/
 install -m 644 %{name}.desktop %{buildroot}/usr/share/applications/
 install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/
 

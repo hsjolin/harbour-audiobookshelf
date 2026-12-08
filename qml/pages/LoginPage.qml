@@ -26,7 +26,7 @@ Page {
 
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                source: Qt.resolvedUrl("../../icons/harbour-audiobookshelf.png")
+                source: "image://theme/harbour-audiobookshelf"
                 width: Theme.iconSizeLarge * 1.6
                 height: width
                 sourceSize.width: width
