@@ -19,10 +19,11 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 ## Funktioner
 
 - Inloggning med användarnamn/lösenord (`POST /login`, Bearer-token sparas)
-- Server-URL och inloggningsuppgifter cachas; appen loggar in automatiskt
-  vid start och när token förnyelsen misslyckas (kan rensas med
-  "Glöm sparad inloggning" på inloggningssidan). Lösenordet sparas i klartext
-  i appens QSettings-fil — endast för din egen enhet.
+- Server-URL, användarnamn och tokens (access + refresh) sparas i appens
+  QSettings-fil; **lösenordet sparas aldrig på disk** utan hålls bara i
+  minnet under pågående session. Sessionen återupptas automatiskt vid start:
+  access-token gäller direkt, annars förnyas den med refresh-tokenen
+  (kan rensas med "Glöm sparad inloggning" på inloggningssidan).
 - Lista över bibliotek (`GET /api/libraries`)
 - "Fortsätt lyssna" (`GET /api/me/items-in-progress`)
 - Biblioteksvy med omslag (`GET /api/libraries/:id/items`, omslag via `/api/items/:id/cover?token=…`)

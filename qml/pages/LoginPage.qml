@@ -2,8 +2,8 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Inloggningssida: server-URL, användarnamn och lösenord.
-// Server-URL och inloggningsuppgifter cachelas; vid appstart loggas man
-// in automatiskt om sparade uppgifter finns.
+// Server-URL och användarnamn förifylls; sessionen återupptas vid appstart
+// med sparade tokens (sessionRestored), utan att lösenordet sparas.
 Page {
     id: loginPage
     allowedOrientations: Orientation.Portrait
@@ -99,12 +99,6 @@ Page {
         }
 
         VerticalScrollDecorator { }
-    }
-
-    Component.onCompleted: {
-        // Auto-logga in med sparade uppgifter när appen startas
-        if (absClient.autoLogin())
-            busy = true
     }
 
     function doLogin() {

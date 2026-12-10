@@ -10,14 +10,16 @@
 
 AbsClient::AbsClient(QObject *parent)
     : QObject(parent), m_nextId(1), m_refreshing(false),
-      m_reloginPending(false), m_logoutRequested(false), m_loginInFlight(false)
+      m_resumePending(false), m_reloginPending(false), m_logoutRequested(false),
+      m_loginInFlight(false)
 {
     loadSession();
-    // Automatisk inloggning vid appstart om sparade uppgifter finns men
-    // ingen giltig session — sker här så att den inte beror på vilken
-    // QML-sida som först skapas.
-    if (!loggedIn() && hasStoredCredentials())
-        login(m_serverUrl, m_userName, m_password);
+    // Sessionen återupptas med tokens: en sparad access-token gäller direkt,
+    // annars förnyas den med refresh-token. Lösenord sparas aldrig på disk,
+    // så ingen inloggning med användarnamn/lösenord sker automatiskt vid start.
+    // Sker här så att den inte beror på vilken QML-sida som först skapas.
+    if (!m_logoutRequested && m_token.isEmpty() && !m_refreshToken.isEmpty())
+        resumeSession();
 }
 
 void AbsClient::loadSession()
@@ -27,7 +29,11 @@ void AbsClient::loadSession()
     m_token = s.value("auth/token").toString();
     m_refreshToken = s.value("auth/refreshtoken").toString();
     m_userName = s.value("auth/username").toString();
-    m_password = s.value("auth/password").toString();
+    // Lösenord sparas inte längre — rensa eventuellt lösenord från äldre versioner.
+    if (s.contains("auth/password")) {
+        s.remove("auth/password");
+        s.sync();
+    }
     emit serverUrlChanged();
     emit userNameChanged();
     emit loggedInChanged();
@@ -40,25 +46,18 @@ void AbsClient::saveSession()
     s.setValue("auth/token", m_token);
     s.setValue("auth/refreshtoken", m_refreshToken);
     s.setValue("auth/username", m_userName);
-    s.setValue("auth/password", m_password);
     s.sync();
 }
 
-bool AbsClient::hasStoredCredentials() const
+bool AbsClient::hasLoginCredentials() const
 {
     return !m_serverUrl.isEmpty() && !m_userName.isEmpty() && !m_password.isEmpty();
 }
 
-bool AbsClient::autoLogin()
+void AbsClient::resumeSession()
 {
-    if (m_logoutRequested || loggedIn())
-        return false;
-    if (m_loginInFlight)
-        return true; // pågår redan (t.ex. startad i konstruktorn)
-    if (!hasStoredCredentials())
-        return false;
-    login(m_serverUrl, m_userName, m_password);
-    return true;
+    m_resumePending = true;
+    startTokenRefresh();
 }
 
 void AbsClient::forgetCredentials()
@@ -69,6 +68,8 @@ void AbsClient::forgetCredentials()
     QSettings s;
     s.remove("auth/password");
     s.remove("auth/username");
+    s.remove("auth/token");
+    s.remove("auth/refreshtoken");
     s.sync();
     emit userNameChanged();
 }
@@ -86,8 +87,9 @@ void AbsClient::logout()
     m_logoutRequested = true;
     m_token.clear();
     m_refreshToken.clear();
-    // Användarnamn och lösenord sparas kvar så att nästa appstart kan
-    // logga in automatiskt (se forgetCredentials() för att rensa dem).
+    m_password.clear();
+    // Användarnamnet och server-url:n behålls så att inloggningsfältena är
+    // förifyllda; tokens tas bort så att sessionen inte återupptas.
     QSettings s;
     s.remove("auth/token");
     s.remove("auth/refreshtoken");
@@ -299,6 +301,13 @@ void AbsClient::onRefreshFinished()
         if (!refreshToken.isEmpty())
             m_refreshToken = refreshToken; // tokenen roteras vid varje förnyelse
         saveSession();
+        // Session-återupptagning vid appstart: meddela QML att appen är
+        // inloggad igen utan att användaren behövt skriva lösenordet.
+        if (m_resumePending) {
+            m_resumePending = false;
+            emit loggedInChanged();
+            emit sessionRestored();
+        }
         // Kör om de begäranden som fick 401, med samma id så att lyssnare
         // fortfarande kan para ihop anrop och svar.
         resendRefreshQueue();
@@ -306,16 +315,21 @@ void AbsClient::onRefreshFinished()
     }
 
     // Förnyelsen misslyckades — refresh-tokenen är inte längre giltig.
-    // Försök logga in igen med de sparade uppgifterna innan vi ger upp.
-    if (!m_reloginPending && !m_logoutRequested && hasStoredCredentials()) {
+    // Försök logga in igen med uppgifterna i minnet (endast möjligt om
+    // användaren loggat in under denna session) innan vi ger upp.
+    if (!m_reloginPending && !m_logoutRequested && hasLoginCredentials()) {
         m_reloginPending = true;
         login(m_serverUrl, m_userName, m_password);
         return;
     }
 
     m_reloginPending = false;
+    bool wasResume = m_resumePending;
+    m_resumePending = false;
     logout();
     failQueuedRequests(tr("Inloggningen har gått ut. Logga in igen."));
+    if (wasResume)
+        emit loginFailed(tr("Sessionen har gått ut. Logga in igen."));
 }
 
 void AbsClient::resendRefreshQueue()
@@ -343,12 +357,12 @@ int AbsClient::login(const QString &url, const QString &username, const QString 
     m_password = password;
     m_logoutRequested = false;
 
-    // Cacha server-url och inloggningsuppgifter direkt (även om inloggningen
-    // misslyckas), så att fälten är ifyllda och auto-inloggning fungerar.
+    // Cacha server-url och användarnamn direkt (även om inloggningen
+    // misslyckas) så att fälten är förifyllda nästa gång. Lösenordet hålls
+    // bara i minnet under sessionen och skrivs aldrig till disk.
     QSettings s;
     s.setValue("server/url", m_serverUrl);
     s.setValue("auth/username", m_userName);
-    s.setValue("auth/password", m_password);
     s.sync();
     emit userNameChanged();
     m_loginInFlight = true;

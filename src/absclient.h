@@ -35,17 +35,15 @@ public:
     QString userName() const { return m_userName; }
     bool loggedIn() const { return !m_token.isEmpty(); }
 
-    // Ladda/spara sparad session från QSettings
+    // Ladda/spara sparad session från QSettings (lösenord sparas aldrig)
     Q_INVOKABLE void loadSession();
     Q_INVOKABLE void logout();
 
-    // Sant om server-url, användarnamn och lösenord är sparat
-    Q_INVOKABLE bool hasStoredCredentials() const;
-    // Logga in automatiskt med sparade uppgifter (endast vid appstart, inte
-    // efter att användaren aktivt valt "Logga ut"). Returnerar true om ett
-    // inloggningsförsök startades.
-    Q_INVOKABLE bool autoLogin();
-    // Ta bort sparat användarnamn och lösenord (server-url behålls)
+    // Sant om användarnamn och lösenord finns i minnet (efter inloggning i
+    // denna session) — möjliggör tyst ominloggning om refresh-tokenen går ut
+    // medan appen används.
+    Q_INVOKABLE bool hasLoginCredentials() const;
+    // Ta bort sparad inloggning (användarnamn, tokens; server-url behålls)
     Q_INVOKABLE void forgetCredentials();
 
     // Autentisering. POST /login med x-return-tokens: true
@@ -83,6 +81,9 @@ signals:
     void requestFailed(int id, const QString &message);
     void loginSucceeded();
     void loginFailed(const QString &message);
+    // Sessionen återupptogs med refresh-token vid appstart (inget nytt
+    // inloggningsförsök behövdes).
+    void sessionRestored();
 
 private slots:
     void onReplyFinished();
@@ -108,6 +109,8 @@ private:
                                      int requestId,
                                      bool isRetry);
     void startTokenRefresh();
+    // Förnya access-token med refresh-token vid appstart (session-återupptagning)
+    void resumeSession();
     void resendRefreshQueue();
     void failQueuedRequests(const QString &message);
     QString normalizedUrl(const QString &path) const;
@@ -121,6 +124,8 @@ private:
     QString m_password;
     int m_nextId;
     bool m_refreshing;
+    // true när en refresh pågår som session-återupptagning vid appstart
+    bool m_resumePending;
     // true när begäranden väntar på en ominloggning efter misslyckad token-förnyelse
     bool m_reloginPending;
     // true efter att användaren aktivt valt "Logga ut" — hindra auto-inloggning

@@ -26,6 +26,11 @@ ApplicationWindow {
             window.pageStack.clear()
             window.pageStack.replace(librariesPage)
         }
+        onSessionRestored: {
+            // Sessionen återupptogs med refresh-token vid appstart
+            window.pageStack.clear()
+            window.pageStack.replace(librariesPage)
+        }
         onLoggedInChanged: {
             if (!absClient.loggedIn && window.pageStack.depth > 0) {
                 window.pageStack.clear()
