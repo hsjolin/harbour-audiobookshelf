@@ -18,14 +18,14 @@ Page {
 
     property bool isPodcast: item !== null && item.mediaType === "podcast"
 
-    // ~3 mm marginal
-    property real pageMargin: Screen.pixelDensity > 0 ? Screen.pixelDensity * 3
-                                                       : Theme.paddingMedium
+    // Globala marginaler (definierade i AppGlobals)
+    property real pageMargin: AppGlobals.pageMargin
 
     SilicaFlickable {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.topMargin: AppGlobals.topInset
         height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         contentHeight: contentColumn.height
         contentWidth: parent.width
@@ -153,6 +153,11 @@ Page {
                 }
             }
 
+            // Luft under sista raden (global bottenmarginal)
+            Item {
+                width: parent.width
+                height: AppGlobals.bottomInset
+            }
         }
 
         VerticalScrollDecorator { }

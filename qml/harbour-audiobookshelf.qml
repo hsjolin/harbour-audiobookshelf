@@ -9,7 +9,7 @@ import "pages"
 ApplicationWindow {
     id: window
     cover: null
-    initialPage: absClient.loggedIn ? homePage : loginPage
+    initialPage: absClient.loggedIn ? tabsPage : loginPage
     allowedOrientations: Orientation.Portrait
 
     Component {
@@ -18,8 +18,8 @@ ApplicationWindow {
     }
 
     Component {
-        id: homePage
-        HomePage { }
+        id: tabsPage
+        TabsPage { }
     }
 
     // Det spelade objektets avsnittslista (för föregående/nästa avsnitt)
@@ -31,12 +31,12 @@ ApplicationWindow {
         target: absClient
         onLoginSucceeded: {
             window.pageStack.clear()
-            window.pageStack.replace(homePage)
+            window.pageStack.replace(tabsPage)
         }
         onSessionRestored: {
             // Sessionen återupptogs med refresh-token vid appstart
             window.pageStack.clear()
-            window.pageStack.replace(homePage)
+            window.pageStack.replace(tabsPage)
         }
         onLoggedInChanged: {
             if (!absClient.loggedIn && window.pageStack.depth > 0) {

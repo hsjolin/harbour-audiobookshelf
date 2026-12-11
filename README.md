@@ -25,11 +25,24 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
   access-token gäller direkt, annars förnyas den med refresh-tokenen
   (kan rensas med "Glöm sparad inloggning" på inloggningssidan).
 - Lista över bibliotek (`GET /api/libraries`)
-- Startsida med fyra horisontellt scrollbara hyllor med omslag och namn
-  (`GET /api/libraries/:id/personalized` — samma endpoint som webbappen):
-  "Fortsätt lyssna" (påbörjade avsnitt, senast uppspelad först),
-  "Senast tillagda avsnitt", "Senast tillagda poddar" och
-  "Lyssna igen" (avslutade avsnitt, senast uppspelad först)
+- Huvudsida med tre vyer som växlas via en sidomeny (hamburgerikonen högst
+  upp till vänster; Silicas pulldown-menyer fungerar inte ihop med fast
+  navigation och systemets kantgester äter svep):
+  - **Startsidan:** fyra horisontellt scrollbara hyllor med omslag och namn
+    (`GET /api/libraries/:id/personalized` — samma endpoint som webbappen):
+    "Fortsätt lyssna" (påbörjade avsnitt, senast uppspelad först),
+    "Senast tillagda avsnitt", "Senast tillagda poddar" och
+    "Lyssna igen" (avslutade avsnitt, senast uppspelad först)
+  - **Bibliotek:** alla poddar, filter på Genre/Tagg/Språk och sortering på
+    Titel, Författare, Tillagd, Storlek, Antal avsnitt, Skapad, Ändrad
+    (`GET /api/libraries/:id/items?limit=0`); klick öppnar poddsidan
+  - **Senaste:** senast spelade avsnitt från alla poddar, sorterat på senast
+    uppspelat (`GET /api/me/progress`, titlar via `GET /api/items/:id`);
+    klick öppnar avsnittet
+- Sidomenyn innehåller även Uppdatera (aktuell vy) och Logga ut
+- Globala marginaler i AppGlobals: ~3 mm sidmarginal, ~8 mm toppmarginal
+  (kameraön), ~4 mm bottenmarginal, radavstånd och miniatyrstorlek i listor
+- Podd-sida med metadata-sammanfattning, sorterbar/filterbar avsnittslista
 - Biblioteksvy med omslag (`GET /api/libraries/:id/items`, omslag via `/api/items/:id/cover?token=…`)
 - Detaljsida med omslagsbild, podd- och avsnittsnamn, upphovsperson,
   typ, genre, språk, längd, storlek och avsnittsnummer, med en
@@ -97,7 +110,7 @@ src/absclient.{h,cpp}          REST-klient mot Audiobookshelf-API:t
 src/playercontroller.{h,cpp}  QMediaPlayer-wrapper med sessions- och progresshantering
 qml/harbour-audiobookshelf.qml  app-fönster + minispelare
 qml/pages/LoginPage.qml        inloggning
-qml/pages/HomePage.qml         startsida med fyra hyllor
+qml/pages/TabsPage.qml         huvudsida: Startsidan/Bibliotek/Senaste + sidomeny
 qml/pages/LibrariesPage.qml    bibliotekslista
 qml/pages/BookshelfPage.qml    rutnät över objekt i ett bibliotek
 qml/pages/BookDetailsPage.qml  detaljer + starta uppspelning

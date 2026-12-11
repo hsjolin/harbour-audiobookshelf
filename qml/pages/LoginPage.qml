@@ -16,6 +16,7 @@ Page {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.topMargin: AppGlobals.topInset
         height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         contentHeight: column.height
         contentWidth: parent.width

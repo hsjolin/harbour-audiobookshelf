@@ -31,8 +31,10 @@ Page {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.topMargin: AppGlobals.topInset
         height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         clip: true
+        spacing: AppGlobals.listSpacing
 
         header: Column {
             width: episodeView.width
@@ -190,20 +192,20 @@ Page {
 
         delegate: ListItem {
             id: episodeItem
-            contentHeight: Theme.itemSizeSmall
+            contentHeight: AppGlobals.listThumbSize + Theme.paddingSmall
 
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: Theme.horizontalPageMargin
+                anchors.leftMargin: podcastPage.pageMargin
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.horizontalPageMargin
+                anchors.rightMargin: podcastPage.pageMargin
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.paddingMedium
 
                 // Omslagsbild (poddens omslag)
                 Rectangle {
                     id: episodeThumbFrame
-                    width: Theme.itemSizeSmall
+                    width: AppGlobals.listThumbSize
                     height: width
                     radius: Theme.paddingSmall
                     color: Theme.rgba(Theme.highlightBackgroundColor, 0.2)
@@ -266,10 +268,10 @@ Page {
             })
         }
 
-        // Luft under sista raden
+        // Luft under sista raden (global bottenmarginal)
         footer: Item {
             width: parent.width
-            height: Theme.paddingLarge * 2
+            height: AppGlobals.bottomInset
         }
 
         PullDownMenu {
@@ -285,8 +287,8 @@ Page {
         }
     }
 
-    property real pageMargin: Screen.pixelDensity > 0 ? Screen.pixelDensity * 3
-                                                     : Theme.paddingMedium
+    // Globala marginaler (definierade i AppGlobals)
+    property real pageMargin: AppGlobals.pageMargin
 
     property var metadata: {
         if (!item || !item.media || !item.media.metadata)
@@ -502,7 +504,7 @@ Page {
     // mellan delegater, så testa några punkter nedåt
     function topVisibleIndex() {
         var y = episodeView.contentY
-        for (var dy = 2; dy <= Theme.itemSizeSmall + 2; dy += 4) {
+        for (var dy = 2; dy <= AppGlobals.listThumbSize + 2; dy += 4) {
             var idx = episodeView.indexAt(episodeView.width / 2, y + dy)
             if (idx >= 0)
                 return idx

@@ -3,7 +3,7 @@ import Sailfish.Silica 1.0
 import ".."
 
 // Bibliotekslista: öppnas från startsidans pulldown-meny ("Alla poddar").
-// Startsidas hyllor (Fortsätt lyssna m.m.) ligger i HomePage.qml.
+// Startsidas hyllor (Fortsätt lyssna m.m.) ligger i TabsPage.qml.
 Page {
     id: librariesPage
     allowedOrientations: Orientation.Portrait
