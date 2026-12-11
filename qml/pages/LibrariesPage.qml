@@ -1,83 +1,26 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import ".."
 
-// Huvudsida: "Fortsätt lyssna" överst, sedan lista över bibliotek.
+// Bibliotekslista: öppnas från startsidans pulldown-meny ("Alla poddar").
+// Startsidas hyllor (Fortsätt lyssna m.m.) ligger i HomePage.qml.
 Page {
     id: librariesPage
     allowedOrientations: Orientation.Portrait
 
-    property var pending: ({})   // requestId -> "libraries" | "continue"
+    property int pendingLibraries: -1
     property var libraries: []
-    property var continueListening: []
     property bool loading: false
 
     SilicaListView {
         id: listView
-        anchors.fill: parent
-        header: Column {
-            width: listView.width
-            spacing: Theme.paddingMedium
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
 
-            PageHeader { title: "Audiobookshelf" }
+        header: PageHeader { title: "Bibliotek" }
 
-            // --- Fortsätt lyssna ---
-            SectionHeader {
-                visible: continueListening.length > 0
-                text: "Fortsätt lyssna"
-            }
-            SilicaListView {
-                visible: continueListening.length > 0
-                width: parent.width
-                height: Theme.itemSizeMedium
-                orientation: ListView.Horizontal
-                spacing: Theme.paddingMedium
-                model: continueListening
-                delegate: Item {
-                    width: Theme.itemSizeMedium * 0.8
-                    height: listView.height
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Theme.rgba(Theme.highlightBackgroundColor, 0.2)
-                        radius: Theme.paddingSmall
-                        Image {
-                            anchors.fill: parent
-                            fillMode: Image.PreserveAspectCrop
-                            source: absClient.coverUrl(modelData.id)
-                            asynchronous: true
-                            clip: true
-                        }
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.bottom: parent.bottom
-                            height: Theme.paddingSmall
-                            color: Theme.highlightColor
-                            visible: modelData.userMediaProgress && modelData.userMediaProgress.progress > 0
-                            width: parent.width * (modelData.userMediaProgress ? modelData.userMediaProgress.progress : 0)
-                        }
-                        Label {
-                            anchors.fill: parent
-                            anchors.margins: Theme.paddingSmall
-                            verticalAlignment: Text.AlignBottom
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            font.pixelSize: Theme.fontSizeExtraSmall
-                            color: Theme.primaryColor
-                            text: modelData.media && modelData.media.metadata ? modelData.media.metadata.title : ""
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: pageStack.push(Qt.resolvedUrl("BookDetailsPage.qml"), {
-                            "itemId": modelData.id,
-                            "item": modelData,
-                            "episodeId": modelData.episodeId || ""
-                        })
-                    }
-                }
-            }
-
-            SectionHeader { text: "Bibliotek" }
-        }
         model: libraries
         delegate: ListItem {
             contentHeight: Theme.itemSizeMedium
@@ -104,10 +47,6 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: "Logga ut"
-                onClicked: absClient.logout()
-            }
-            MenuItem {
                 text: "Uppdatera"
                 onClicked: librariesPage.refresh()
             }
@@ -122,10 +61,7 @@ Page {
 
     function refresh() {
         loading = true
-        var id1 = absClient.getLibraries()
-        pending[id1] = "libraries"
-        var id2 = absClient.getContinueListening()
-        pending[id2] = "continue"
+        pendingLibraries = absClient.getLibraries()
     }
 
     onStatusChanged: {
@@ -136,21 +72,16 @@ Page {
     Connections {
         target: absClient
         onRequestFinished: {
-            var kind = librariesPage.pending[id]
-            if (!kind)
-                return
-            delete librariesPage.pending[id]
-            if (kind === "libraries") {
+            if (id === librariesPage.pendingLibraries) {
+                librariesPage.pendingLibraries = -1
                 librariesPage.libraries = result.libraries || []
-                loading = false
-            } else if (kind === "continue") {
-                librariesPage.continueListening = result.items || []
+                librariesPage.loading = false
             }
         }
         onRequestFailed: {
-            if (librariesPage.pending[id]) {
-                delete librariesPage.pending[id]
-                loading = false
+            if (id === librariesPage.pendingLibraries) {
+                librariesPage.pendingLibraries = -1
+                librariesPage.loading = false
             }
         }
     }

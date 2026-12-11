@@ -27,6 +27,7 @@ class PlayerController : public QObject
     Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
     Q_PROPERTY(QString itemId READ itemId NOTIFY hasItemChanged)
+    Q_PROPERTY(QString episodeId READ episodeId NOTIFY episodeIdChanged)
     Q_PROPERTY(QString title READ title NOTIFY titleChanged)
     Q_PROPERTY(QString author READ author NOTIFY titleChanged)
     Q_PROPERTY(QString coverUrl READ coverUrl NOTIFY titleChanged)
@@ -41,6 +42,7 @@ public:
     qint64 duration() const;
     double speed() const { return m_speed; }
     void setSpeed(double speed);
+    QString episodeId() const { return m_episodeId; }
     QString itemId() const { return m_itemId; }
     QString title() const { return m_title; }
     QString author() const { return m_author; }
@@ -67,6 +69,7 @@ signals:
     void speedChanged();
     void titleChanged();
     void sessionIdChanged();
+    void episodeIdChanged();
     void playbackError(const QString &message);
 
 private slots:

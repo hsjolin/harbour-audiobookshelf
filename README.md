@@ -25,10 +25,18 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
   access-token gäller direkt, annars förnyas den med refresh-tokenen
   (kan rensas med "Glöm sparad inloggning" på inloggningssidan).
 - Lista över bibliotek (`GET /api/libraries`)
-- "Fortsätt lyssna" (`GET /api/me/items-in-progress`)
+- Startsida med fyra horisontellt scrollbara hyllor med omslag och namn
+  (`GET /api/libraries/:id/personalized` — samma endpoint som webbappen):
+  "Fortsätt lyssna" (påbörjade avsnitt, senast uppspelad först),
+  "Senast tillagda avsnitt", "Senast tillagda poddar" och
+  "Lyssna igen" (avslutade avsnitt, senast uppspelad först)
 - Biblioteksvy med omslag (`GET /api/libraries/:id/items`, omslag via `/api/items/:id/cover?token=…`)
-- Detaljsida med metadata och förlopp (`GET /api/items/:id`, `GET /api/me/progress/:id`)
-- Spelare: play/paus, seek, ±15 s/30 s, hastighet 0.75–2.0×
+- Detaljsida med omslagsbild, podd- och avsnittsnamn, upphovsperson,
+  typ, genre, språk, längd, storlek och avsnittsnummer, med en
+  uppspelningsknapp (`GET /api/items/:id`)
+- Minispelare i nederkant (appens enda spelare, kvar oav navigation):
+  backa 10 s, framåt 30 s, play/paus, föregående/nästa avsnitt,
+  miniatyrbild, avsnittets namn, förloppsindikator och stäng
 - Uppspelning startar en playback-session (`POST /api/items/:id/play` med `forceDirectPlay`)
   och strömmar ljudet från `/public/session/:id/track/:index` — en publik rutt där
   sessions-id:t är den enda behörigheten (server ≥ 2.22)
@@ -87,12 +95,12 @@ rpm/                           paketeringsfiler för Jolla Store (harbour-*)
 src/main.cpp                   app-start, registrerar absClient/player i QML
 src/absclient.{h,cpp}          REST-klient mot Audiobookshelf-API:t
 src/playercontroller.{h,cpp}  QMediaPlayer-wrapper med sessions- och progresshantering
-qml/harbour-audiobookshelf.qml  app-fönster
+qml/harbour-audiobookshelf.qml  app-fönster + minispelare
 qml/pages/LoginPage.qml        inloggning
-qml/pages/LibrariesPage.qml    fortsätt lyssna + bibliotek
+qml/pages/HomePage.qml         startsida med fyra hyllor
+qml/pages/LibrariesPage.qml    bibliotekslista
 qml/pages/BookshelfPage.qml    rutnät över objekt i ett bibliotek
 qml/pages/BookDetailsPage.qml  detaljer + starta uppspelning
-qml/pages/PlayerPage.qml       spelare
 ```
 
 ## API-referens (från audiobookshelf-servern)

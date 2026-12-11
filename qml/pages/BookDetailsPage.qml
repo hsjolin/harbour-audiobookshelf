@@ -1,249 +1,254 @@
 import QtQuick 2.6
+import QtQuick.Window 2.2
 import Sailfish.Silica 1.0
+import ".."
 
-// Detaljsida för ett biblioteksobjekt: omslag, metadata, förlopp och uppspelning.
-// För poddar visas en lista över avsnitt som kan spelas var för sig.
+// Detaljsida för ett biblioteksobjekt: omslagsbild med marginal, poddens och
+// avsnittets fullständiga namn, metadata (upphovsperson, typ, genre, språk,
+// längd, storlek, avsnittsnummer) samt en uppspelningsknapp. Uppspelningen
+// startar inte automatiskt — användaren trycker på knappen.
 Page {
     id: detailsPage
+    allowedOrientations: Orientation.Portrait
 
     property string itemId: ""
-    // Satt när sidan öppnas från "Fortsätt lyssna" för ett poddavsnitt
     property string episodeId: ""
     property var item: null
-    property var progress: null
     property int pendingItem: -1
-    property int pendingProgress: -1
 
     property bool isPodcast: item !== null && item.mediaType === "podcast"
 
+    // ~3 mm marginal
+    property real pageMargin: Screen.pixelDensity > 0 ? Screen.pixelDensity * 3
+                                                       : Theme.paddingMedium
+
     SilicaFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         contentHeight: contentColumn.height
         contentWidth: parent.width
-
-        PullDownMenu {
-            MenuItem {
-                text: "Spela upp"
-                enabled: detailsPage.item !== null && !isPodcast
-                onClicked: startPlayback(false)
-            }
-            MenuItem {
-                text: "Spela från början"
-                enabled: detailsPage.item !== null
-                onClicked: startPlayback(true)
-            }
-        }
 
         Column {
             id: contentColumn
             width: parent.width
-            spacing: Theme.paddingMedium
+            spacing: Theme.paddingSmall
 
             PageHeader { title: "Detaljer" }
 
+            // Omslagsbild med marginal runt om
             Item {
-                width: parent.width
-                height: coverImage.height + Theme.paddingMedium
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 2 * detailsPage.pageMargin
+                height: width * 1.5
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.rgba(Theme.highlightBackgroundColor, 0.2)
+                    visible: coverImage.status !== Image.Ready
+                }
                 Image {
                     id: coverImage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(parent.width * 0.5, Theme.itemSizeLarge * 2)
-                    height: width * 1.5
+                    anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
                     source: absClient.coverUrl(detailsPage.itemId)
                     asynchronous: true
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Theme.rgba(Theme.highlightBackgroundColor, 0.3)
-                        visible: coverImage.status !== Image.Ready
-                    }
                 }
             }
 
             Column {
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                x: Theme.horizontalPageMargin
+                x: detailsPage.pageMargin
+                width: parent.width - 2 * detailsPage.pageMargin
                 spacing: Theme.paddingSmall
 
+                // Poddens namn
                 Label {
                     width: parent.width
                     wrapMode: Text.Wrap
                     font.pixelSize: Theme.fontSizeLarge
+                    color: Theme.highlightColor
                     text: metadata.title || ""
                 }
+
+                // Avsnittets fullständiga namn
                 Label {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    color: Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeMedium
-                    text: metadata.authorName ? "Av " + metadata.authorName : ""
-                    visible: text.length > 0
+                    color: Theme.primaryColor
+                    visible: episode !== null
+                    text: episode ? (episode.title || "") : ""
                 }
-                Label {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    color: Theme.secondaryColor
-                    font.pixelSize: Theme.fontSizeSmall
-                    visible: text.length > 0
-                    text: {
-                        if (!detailsPage.item || !detailsPage.item.media)
-                            return ""
-                        var mins = Math.floor(detailsPage.item.media.duration / 60)
-                        return mins + " min"
+
+                // Uppspelningsknapp med play-ikon, direkt under titeln
+                Item {
+                    id: playButton
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Theme.itemSizeLarge
+                    height: width
+                    visible: !isPodcast || episode !== null
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: playMouse.pressed
+                               ? Theme.rgba(Theme.highlightBackgroundColor, 0.5)
+                               : Theme.rgba(Theme.highlightBackgroundColor, 0.25)
+                    }
+
+                    Image {
+                        anchors.centerIn: parent
+                        source: "image://theme/icon-m-play"
+                        width: Theme.iconSizeMedium
+                        height: width
+                    }
+
+                    MouseArea {
+                        id: playMouse
+                        anchors.fill: parent
+                        onClicked: startPlayback()
                     }
                 }
-                ProgressBar {
-                    width: parent.width
-                    visible: detailsPage.progress !== null && detailsPage.progress.progress > 0
-                    minimumValue: 0
-                    maximumValue: 1
-                    value: detailsPage.progress ? detailsPage.progress.progress : 0
-                    valueText: detailsPage.progress
-                        ? Math.round(detailsPage.progress.progress * 100) + " % klart"
-                        : ""
-                }
-                Label {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.secondaryColor
-                    text: metadata.description || ""
-                    visible: text.length > 0
-                }
             }
 
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: isPodcast
-                      ? (detailsPage.episodeId.length > 0 ? "Fortsätt lyssna" : "Välj avsnitt nedan")
-                      : (hasProgress() ? "Fortsätt lyssna" : "Spela upp")
-                enabled: !isPodcast || detailsPage.episodeId.length > 0
-                onClicked: startPlayback(false)
-            }
-
-            // Podd: avsnittslista
-            SectionHeader {
-                visible: isPodcast
-                text: "Avsnitt"
-            }
             Column {
-                visible: isPodcast
-                width: parent.width
+                x: detailsPage.pageMargin
+                width: parent.width - 2 * detailsPage.pageMargin
 
-                Repeater {
-                    model: isPodcast && item !== null && item.media !== null && item.media.episodes
-                           ? item.media.episodes : []
-
-                    ListItem {
-                        id: episodeItem
-                        contentHeight: Theme.itemSizeSmall
-                        highlighted: modelData.id === detailsPage.episodeId
-                        onClicked: detailsPage.playEpisode(modelData)
-
-                        Column {
-                            anchors.left: parent.left
-                            anchors.leftMargin: Theme.horizontalPageMargin
-                            anchors.right: playIcon.left
-                            anchors.rightMargin: Theme.paddingMedium
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Theme.paddingSmall
-
-                            Label {
-                                width: parent.width
-                                truncationMode: TruncationMode.Fade
-                                font.pixelSize: Theme.fontSizeMedium
-                                color: episodeItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                                text: modelData.title || "Avsnitt"
-                            }
-                            Label {
-                                font.pixelSize: Theme.fontSizeExtraSmall
-                                color: Theme.secondaryColor
-                                text: {
-                                    if (!modelData.duration)
-                                        return ""
-                                    var mins = Math.floor(modelData.duration / 60)
-                                    return mins + " min"
-                                }
-                            }
-                        }
-
-                        IconButton {
-                            id: playIcon
-                            anchors.right: parent.right
-                            anchors.rightMargin: Theme.horizontalPageMargin
-                            anchors.verticalCenter: parent.verticalCenter
-                            icon.source: "image://theme/icon-m-play"
-                            onClicked: detailsPage.playEpisode(modelData)
-                        }
-                    }
+                DetailItem {
+                    label: "Av"
+                    value: metadata.author || ""
+                    visible: (metadata.author || "").length > 0
+                }
+                DetailItem {
+                    label: "Typ"
+                    visible: isPodcast && (metadata.type || "").length > 0
+                    value: metadata.type === "serial" ? "Serial" : "Episodisk"
+                }
+                DetailItem {
+                    label: "Genre"
+                    value: genresText
+                    visible: genresText.length > 0
+                }
+                DetailItem {
+                    label: "Språk"
+                    value: (metadata.language || "").toUpperCase()
+                    visible: (metadata.language || "").length > 0
+                }
+                DetailItem {
+                    label: "Längd"
+                    value: durationText
+                    visible: durationText.length > 0
+                }
+                DetailItem {
+                    label: "Storlek"
+                    value: sizeText
+                    visible: sizeText.length > 0
+                }
+                DetailItem {
+                    label: "Avsnitt"
+                    visible: isPodcast && episode !== null
+                    value: episodeIndex + " av " + episodeCount
                 }
             }
+
         }
 
         VerticalScrollDecorator { }
     }
 
-    // metadata-objekt från item.media.metadata (bok) eller item.media.metadata (podcast)
     property var metadata: {
         if (!item || !item.media || !item.media.metadata)
             return ({})
         return item.media.metadata
     }
 
-    function hasProgress() {
-        return detailsPage.progress !== null && detailsPage.progress.progress > 0
-    }
-
-    function findEpisode(epId) {
-        if (!item || !item.media || !item.media.episodes)
+    // Aktuellt avsnitt: det som länkades hit, annars det senaste i podden
+    property var episode: {
+        if (!isPodcast || !item || !item.media || !item.media.episodes
+                || item.media.episodes.length === 0)
             return null
         for (var i = 0; i < item.media.episodes.length; i++) {
-            if (item.media.episodes[i].id === epId)
+            if (item.media.episodes[i].id === episodeId)
                 return item.media.episodes[i]
         }
-        return null
+        return item.media.episodes[0]
     }
 
-    function playEpisode(ep) {
-        // resumeTime -1: servern återupptar automatiskt vid avsnittets sparade position
-        player.play(detailsPage.itemId,
-                    ep.title || "",
-                    metadata.title || "",
-                    -1,
-                    ep.id)
-        pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
-    }
-
-    function startPlayback(fromStart) {
-        if (isPodcast) {
-            // Podd: spela avsnittet som länkades hit (från "Fortsätt lyssna")
-            var ep = findEpisode(detailsPage.episodeId)
-            if (!ep)
-                return
-            var epResume = -1
-            if (!fromStart && hasProgress())
-                epResume = detailsPage.progress.time
-            player.play(detailsPage.itemId,
-                        ep.title || "",
-                        metadata.title || "",
-                        epResume,
-                        ep.id)
-            pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
-            return
+    property int episodeIndex: {
+        if (!episode || !item || !item.media || !item.media.episodes)
+            return 0
+        for (var i = 0; i < item.media.episodes.length; i++) {
+            if (item.media.episodes[i].id === episode.id)
+                return i + 1
         }
-        var resume = -1
-        if (!fromStart && hasProgress())
-            resume = detailsPage.progress.time
-        player.play(detailsPage.itemId,
-                    metadata.title || "",
-                    metadata.authorName || "",
-                    resume)
-        pageStack.push(Qt.resolvedUrl("PlayerPage.qml"))
+        return 0
+    }
+
+    property int episodeCount: item && item.media && item.media.episodes
+                              ? item.media.episodes.length : 0
+
+    property var durationData: {
+        if (episode)
+            return { duration: episode.audioFile ? episode.audioFile.duration
+                                                 : episode.duration,
+                     size: episode.audioFile ? episode.audioFile.size : 0 }
+        if (item)
+            return { duration: item.media ? item.media.duration : 0,
+                     size: item.size }
+        return { duration: 0, size: 0 }
+    }
+
+    property string durationText: {
+        var total = Math.floor(durationData.duration || 0)
+        if (total <= 0)
+            return ""
+        var hours = Math.floor(total / 3600)
+        var mins = Math.floor((total % 3600) / 60)
+        if (hours > 0)
+            return hours + " tim " + mins + " min"
+        return mins + " min"
+    }
+
+    property string sizeText: {
+        var bytes = durationData.size || 0
+        if (bytes <= 0)
+            return ""
+        return (Math.round(bytes / 104857.6) / 10) + " MB"
+    }
+
+    property string genresText: {
+        var g = metadata.genres
+        if (!g || g.length === 0)
+            return ""
+        var parts = []
+        for (var i = 0; i < g.length; i++)
+            parts.push(g[i])
+        return parts.join(", ")
+    }
+
+    function startPlayback() {
+        if (isPodcast) {
+            if (!episode)
+                return
+            // resumeTime -1: servern återupptar vid avsnittets sparade position.
+            // Stora spelaren öppnas via minispelaren, inte automatiskt.
+            player.play(itemId,
+                        episode.title || "",
+                        metadata.title || "",
+                        -1,
+                        episode.id)
+        } else {
+            player.play(itemId,
+                        metadata.title || "",
+                        metadata.author || "",
+                        -1)
+        }
     }
 
     function refresh() {
         pendingItem = absClient.getItem(itemId)
-        pendingProgress = absClient.getMediaProgress(itemId, detailsPage.episodeId)
     }
 
     onStatusChanged: {
@@ -257,19 +262,11 @@ Page {
             if (id === detailsPage.pendingItem) {
                 detailsPage.pendingItem = -1
                 detailsPage.item = result
-            } else if (id === detailsPage.pendingProgress) {
-                detailsPage.pendingProgress = -1
-                detailsPage.progress = result
             }
         }
         onRequestFailed: {
-            if (id === detailsPage.pendingProgress) {
-                // Saknar progress = aldrig påbörjad; inte ett fel för användaren
-                detailsPage.pendingProgress = -1
-                detailsPage.progress = null
-            } else if (id === detailsPage.pendingItem) {
+            if (id === detailsPage.pendingItem)
                 detailsPage.pendingItem = -1
-            }
         }
     }
 }

@@ -38,7 +38,11 @@ qint64 PlayerController::position() const
 
 qint64 PlayerController::duration() const
 {
-    return m_player->duration();
+    // QMediaPlayer rapporterar ofta längd 0 för strömning: fall tillbaka
+    // på spårlängden från playback-sessionen.
+    if (m_player->duration() > 0)
+        return m_player->duration();
+    return qint64(m_durationSec * 1000.0);
 }
 
 void PlayerController::setSpeed(double speed)
@@ -76,6 +80,7 @@ void PlayerController::play(const QString &itemId, const QString &title,
 
     setItemInfo(itemId, title, author);
     m_episodeId = episodeId;
+    emit episodeIdChanged();
 
     m_pendingResumeTime = resumeTime;
     m_pendingSessionRequest = m_client->startPlaybackSession(itemId, episodeId);
@@ -169,18 +174,32 @@ void PlayerController::pause()
 
 void PlayerController::seek(qint64 positionMs)
 {
+    // GStreamer-pipelinen kan ta sig ner på seek utanför spåret. Håll
+    // positionen inom [0, längd]; om QMediaPlayer inte rapporterar någon
+    // längd (vanligt vid strömning) används spårlängden från
+    // playback-sessionen.
+    qint64 durationMs = m_player->duration();
+    if (durationMs <= 0)
+        durationMs = static_cast<qint64>(m_durationSec * 1000.0);
+    if (positionMs < 0)
+        positionMs = 0;
+    // Sök aldrig rakt till slutet (EOS): gstreamer-pipelinen kan ta sig
+    // ner på det. Stanna 1 sekund före.
+    if (durationMs > 0) {
+        if (positionMs > durationMs - 1000)
+            positionMs = qMax<qint64>(0, durationMs - 1000);
+    }
+
+    // Enkel in-place-seek. Att i stället bygga om hela strömpipelinen vid
+    // varje sökning skapar ett race i Sailfish gamla gst-plugin
+    // (pa_threaded_mainloop_lock-assert i libgstpulseaudio) — undvik det.
     m_player->setPosition(positionMs);
     emit positionChanged();
 }
 
 void PlayerController::seekRelative(qint64 deltaMs)
 {
-    qint64 target = m_player->position() + deltaMs;
-    if (target < 0)
-        target = 0;
-    if (m_player->duration() > 0 && target > m_player->duration())
-        target = m_player->duration();
-    seek(target);
+    seek(m_player->position() + deltaMs);
 }
 
 void PlayerController::stop()
@@ -192,6 +211,7 @@ void PlayerController::stop()
     m_episodeId.clear();
     m_sessionId.clear();
     emit hasItemChanged();
+    emit episodeIdChanged();
     emit sessionIdChanged();
 }
 

@@ -56,6 +56,9 @@ public:
 
     // Hjälpmetoder för vanliga anrop
     Q_INVOKABLE int getLibraries();
+    // Startsidans hyllor: "Fortsätt lyssna", "Senast tillagda avsnitt",
+    // "Senast tillagda" (poddar) och "Lyssna igen" (GET /api/libraries/:id/personalized)
+    Q_INVOKABLE int getPersonalized(const QString &libraryId);
     Q_INVOKABLE int getLibraryItems(const QString &libraryId);
     Q_INVOKABLE int getContinueListening();
     Q_INVOKABLE int getItem(const QString &itemId);

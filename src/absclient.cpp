@@ -155,9 +155,12 @@ QNetworkReply *AbsClient::sendRequestWithId(QNetworkAccessManager::Operation op,
         break;
     default:
         // PATCH skickas som eget verb via sendCustomRequest. I Qt 5.6 tar
-        // den en QIODevice*, så payload lindas in i en QBuffer som lever
-        // tills svaret är klart (parent = reply).
-        QBuffer *buffer = new QBuffer(&payload);
+        // den en QIODevice* som läses ASYNKRON (först när anslutningen
+        // accepterar datan). Bufferten får därför äga en kopia av datan
+        // (setData) — inte peka på payload som ligger på anroparens stack,
+        // annars blir det use-after-free när QtNetwork läser kroppen senare.
+        QBuffer *buffer = new QBuffer();
+        buffer->setData(payload);
         buffer->open(QIODevice::ReadOnly);
         reply = m_nam.sendCustomRequest(req, "PATCH", buffer);
         buffer->setParent(reply);
@@ -402,6 +405,14 @@ int AbsClient::apiPatch(const QString &path, const QVariantMap &body)
 int AbsClient::getLibraries()
 {
     return apiGet("/api/libraries");
+}
+
+int AbsClient::getPersonalized(const QString &libraryId)
+{
+    // Hyllor för startsidan (samma endpoint som webbappen använder):
+    // continue-listening, newest-episodes, recently-added, listen-again.
+    // Svaret är en JSON-array och wrappas därför som { "array": [...] }.
+    return apiGet("/api/libraries/" + libraryId + "/personalized?limit=20");
 }
 
 int AbsClient::getLibraryItems(const QString &libraryId)

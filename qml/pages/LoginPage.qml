@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import ".."
 
 // Inloggningssida: server-URL, användarnamn och lösenord.
 // Server-URL och användarnamn förifylls; sessionen återupptas vid appstart
@@ -12,7 +13,10 @@ Page {
     property string errorText: ""
 
     SilicaFlickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         contentHeight: column.height
         contentWidth: parent.width
 

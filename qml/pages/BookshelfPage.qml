@@ -1,5 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import ".."
 
 // Biblioteksvy: rutnät över alla objekt i ett bibliotek.
 Page {
@@ -13,7 +14,10 @@ Page {
 
     SilicaGridView {
         id: grid
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: parent.height - (AppGlobals.playerVisible ? AppGlobals.playerBarHeight : 0)
         cellWidth: Math.floor(width / 3)
         cellHeight: cellWidth * 1.5
         header: PageHeader { title: libraryName }
