@@ -237,7 +237,13 @@ Page {
                     var epId = ""
                     if (modelData.isEpisode && modelData.entity.recentEpisode)
                         epId = modelData.entity.recentEpisode.id
-                    // Öppna detaljsidan; uppspelning startar där via knappen
+                    // Avsnittskort öppnar avsnittssidan, poddkort poddsidan
+                    if (epId.length === 0) {
+                        pageStack.push(Qt.resolvedUrl("PodcastPage.qml"), {
+                            "itemId": modelData.entity.id
+                        })
+                        return
+                    }
                     pageStack.push(Qt.resolvedUrl("BookDetailsPage.qml"), {
                         "itemId": modelData.entity.id,
                         "episodeId": epId

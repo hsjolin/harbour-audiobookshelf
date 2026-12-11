@@ -57,10 +57,15 @@ Page {
             }
             MouseArea {
                 anchors.fill: parent
-                onClicked: pageStack.push(Qt.resolvedUrl("BookDetailsPage.qml"), {
-                    "itemId": modelData.id,
-                    "item": modelData
-                })
+                onClicked: {
+                    // Poddar öppnar poddsidan, böcker detaljsidan
+                    var page = modelData.mediaType === "podcast"
+                            ? "PodcastPage.qml" : "BookDetailsPage.qml"
+                    pageStack.push(Qt.resolvedUrl(page), {
+                        "itemId": modelData.id,
+                        "item": modelData
+                    })
+                }
             }
         }
 

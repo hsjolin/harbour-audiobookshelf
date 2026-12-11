@@ -438,6 +438,11 @@ int AbsClient::getMediaProgress(const QString &itemId, const QString &episodeId)
     return apiGet(path);
 }
 
+int AbsClient::getAllProgress()
+{
+    return apiGet("/api/me/progress");
+}
+
 int AbsClient::startPlaybackSession(const QString &itemId, const QString &episodeId)
 {
     QVariantMap deviceInfo;

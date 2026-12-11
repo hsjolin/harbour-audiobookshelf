@@ -63,6 +63,9 @@ public:
     Q_INVOKABLE int getContinueListening();
     Q_INVOKABLE int getItem(const QString &itemId);
     Q_INVOKABLE int getMediaProgress(const QString &itemId, const QString &episodeId = QString());
+    // Alla användarens progresser i ett anrop (GET /api/me/progress),
+    // array wrappas som { "array": [...] } — används av poddsidan
+    Q_INVOKABLE int getAllProgress();
     Q_INVOKABLE int startPlaybackSession(const QString &itemId, const QString &episodeId = QString());
     Q_INVOKABLE int updateMediaProgress(const QString &itemId, double time, double duration,
                                          const QString &episodeId = QString());
