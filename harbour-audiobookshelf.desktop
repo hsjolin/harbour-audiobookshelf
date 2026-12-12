@@ -4,7 +4,11 @@ Name=Audiobookshelf
 Exec=harbour-audiobookshelf
 Icon=harbour-audiobookshelf
 X-Nemo-Application-Type=silica-qt5
+
+[X-Sailjail]
 # Endast de rättigheter appen behöver: uppspelning (inkl. MPRIS-ägandet
 # org.mpris.MediaPlayer2.*) och nätverk mot Audiobookshelf-servern.
 # Sailjail frågar användaren om dessa vid första uppstart.
+OrganizationName=com.familjensjolin
+ApplicationName=audiobookshelf
 Permissions=Audio;Internet
