@@ -9,10 +9,10 @@ PlayerController::PlayerController(AbsClient *client, QObject *parent)
       m_player(new QMediaPlayer(this)),
       m_pendingSessionRequest(-1),
       m_pendingResumeTime(-1),
+      m_endEmitted(false),
       m_durationSec(0),
       m_speed(1.0),
-      m_syncIntervalSec(15),
-      m_endEmitted(false)
+      m_syncIntervalSec(15)
 {
     connect(m_player, SIGNAL(positionChanged(qint64)), this, SLOT(onPositionChanged(qint64)));
     connect(m_player, SIGNAL(stateChanged(QMediaPlayer::State)), this, SLOT(onStateChanged(QMediaPlayer::State)));
@@ -21,7 +21,6 @@ PlayerController::PlayerController(AbsClient *client, QObject *parent)
             this, SLOT(onMediaStatusChanged(QMediaPlayer::MediaStatus)));
 
     // Synka progress mot servern var 15:e sekund under uppspelning
-    m_syncIntervalSec = 15;
     m_syncTimer.setInterval(m_syncIntervalSec * 1000);
     connect(&m_syncTimer, SIGNAL(timeout()), this, SLOT(syncProgress()));
 
