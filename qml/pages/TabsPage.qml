@@ -25,6 +25,7 @@ Page {
     property var sections: ({})          // hyll-id -> [{ entity, isEpisode }, ...]
     property var homePending: ({})       // requestId -> "libraries" | libraryId
     property int pendingPersonalized: 0
+    property var incomingSections: ({})  // hyllor som samlas under en uppdatering
     property bool homeLoaded: false
     property bool homeLoading: false
     property real cardWidth: Theme.itemSizeLarge * 2.5
@@ -650,6 +651,28 @@ Page {
                     }
                 }
 
+                // Inställningar
+                ListItem {
+                    id: menuSettingsItem
+                    width: parent.width
+                    contentHeight: Theme.itemSizeSmall
+
+                    Label {
+                        x: tabsPage.pageMargin
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 2 * tabsPage.pageMargin
+                        font.pixelSize: Theme.fontSizeMedium
+                        color: menuSettingsItem.highlighted
+                               ? Theme.highlightColor : Theme.primaryColor
+                        text: "Inställningar"
+                    }
+
+                    onClicked: {
+                        tabsPage.closeMenu()
+                        pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
+                    }
+                }
+
                 // Uppdatera aktuell vy
                 ListItem {
                     id: menuRefreshItem
@@ -945,9 +968,11 @@ Page {
     // ---------------------------------------------------------------
     function switchTab(index) {
         currentTab = index
-        if (index === 0 && sectionsEmpty())
-            homeRefresh()
-        else if (index === 1 && libVisible.length === 0 && !libLoading)
+        if (index === 0) {
+            // Uppdatera startsidan varje gang den visas
+            if (!homeLoading)
+                homeRefresh()
+        } else if (index === 1 && libVisible.length === 0 && !libLoading)
             libRefresh()
         else if (index === 2 && recentSessions.length === 0 && !recentLoading)
             recentRefresh()
@@ -967,7 +992,7 @@ Page {
 
     function homeRefresh() {
         homeLoading = true
-        sections = {}
+        incomingSections = ({})
         var id = absClient.getLibraries()
         homePending[id] = "libraries"
     }
@@ -1144,6 +1169,7 @@ Page {
             if (kind) {
                 delete tabsPage.homePending[id]
                 if (kind === "libraries") {
+                    tabsPage.incomingSections = ({})
                     var libraries = result.libraries || []
                     var requested = 0
                     for (var i = 0; i < libraries.length; i++) {
@@ -1159,10 +1185,10 @@ Page {
                         tabsPage.homeLoading = false
                 } else {
                     // Svaret är en JSON-array -> wrappat som { "array": [...] }.
+                    // Korten samlas i incomingSections; de byter ut de gamla
+                    // hyllorna forst nar hela uppdateringen ar klar, s att
+                    // sidan inte blinkar tom under latningen.
                     var shelves = result.array || []
-                    var merged = {}
-                    for (var key in tabsPage.sections)
-                        merged[key] = tabsPage.sections[key]
                     for (var j = 0; j < shelves.length; j++) {
                         var shelf = shelves[j]
                         var isEpisode = shelf.id !== "recently-added"
@@ -1171,12 +1197,13 @@ Page {
                         for (var k = 0; k < entities.length; k++) {
                             cards.push({ entity: entities[k], isEpisode: isEpisode })
                         }
-                        var existing = merged[shelf.id] || []
-                        merged[shelf.id] = existing.concat(cards)
+                        var existing = tabsPage.incomingSections[shelf.id] || []
+                        tabsPage.incomingSections[shelf.id] = existing.concat(cards)
                     }
-                    tabsPage.sections = merged
                     tabsPage.pendingPersonalized--
                     if (tabsPage.pendingPersonalized <= 0) {
+                        tabsPage.sections = tabsPage.incomingSections
+                        tabsPage.incomingSections = ({})
                         tabsPage.homeLoading = false
                         tabsPage.homeLoaded = true
                     }

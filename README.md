@@ -50,6 +50,14 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - Minispelare i nederkant (appens enda spelare, kvar oav navigation):
   backa 10 s, framåt 30 s, play/paus, föregående/nästa avsnitt,
   miniatyrbild, avsnittets namn, förloppsindikator och stäng
+- MPRIS på D-Bus (`org.mpris.MediaPlayer2.harbour.audiobookshelf`): systemets
+  mediekontroller kan spela/pausa, spola, byta avsnitt och se metadata
+- Inställningssida (via sidomenyn, sparas i QSettings):
+  spela nästa avsnitt automatiskt + kösortering, markera avsnitt slutfört
+  vid spårslut, synkningsintervall för position, standardfilter/sortering
+  för poddsidans avsnittslista
+- Startsidan uppdaterar sig varje gång den visas (gamla hyllor syns kvar
+  tills nya data kommit, så sidan blinkar inte tom)
 - Uppspelning startar en playback-session (`POST /api/items/:id/play` med `forceDirectPlay`)
   och strömmar ljudet från `/public/session/:id/track/:index` — en publik rutt där
   sessions-id:t är den enda behörigheten (server ≥ 2.22)
@@ -105,12 +113,16 @@ harbour-audiobookshelf.pro     qmake-projektfil (CONFIG += sailfishapp)
 harbour-audiobookshelf.desktop
 icons/harbour-audiobookshelf.png
 rpm/                           paketeringsfiler för Jolla Store (harbour-*)
-src/main.cpp                   app-start, registrerar absClient/player i QML
+src/main.cpp                   app-start, registrerar absClient/player/mpris/settings i QML
 src/absclient.{h,cpp}          REST-klient mot Audiobookshelf-API:t
 src/playercontroller.{h,cpp}  QMediaPlayer-wrapper med sessions- och progresshantering
+src/mpris.{h,cpp}             MPRIS på D-Bus (systemets mediekontroller)
+src/appsettings.{h,cpp}      användarens inställningar (QSettings)
 qml/harbour-audiobookshelf.qml  app-fönster + minispelare
 qml/pages/LoginPage.qml        inloggning
 qml/pages/TabsPage.qml         huvudsida: Startsidan/Bibliotek/Senaste + sidomeny
+qml/pages/SettingsPage.qml      inställningar (auto-next, slutfört, synkning, standardval)
+qml/pages/ValueDialog.qml       delad valsida (lista med bock)
 qml/pages/LibrariesPage.qml    bibliotekslista
 qml/pages/BookshelfPage.qml    rutnät över objekt i ett bibliotek
 qml/pages/BookDetailsPage.qml  detaljer + starta uppspelning
@@ -128,7 +140,7 @@ qml/pages/BookDetailsPage.qml  detaljer + starta uppspelning
 | Omslag | `GET /api/items/:id/cover?token=…` |
 | Starta session | `POST /api/items/:id/play` (med `forceDirectPlay: true`) |
 | Hämta progress | `GET /api/me/progress/:id` |
-| Spara progress | `PATCH /api/me/progress/:id` |
+| Spara progress | `PATCH /api/me/progress/:id[/:episodeId]` (fältet heter `currentTime`, inte `time` — servrar ≥ 2.12) |
 | Strömma ljud | `GET /public/session/:id/track/:index` (ingen token, server ≥ 2.22) |
 | Förnya token | `POST /auth/refresh` (header `x-refresh-token: …`) |
 

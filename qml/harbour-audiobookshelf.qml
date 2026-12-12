@@ -48,6 +48,9 @@ ApplicationWindow {
             if (id === window.pendingPodcastItem) {
                 window.pendingPodcastItem = -1
                 window.podcastItem = result
+                // Avsnittslistan är klar: MPRIS kan styra nästa/föregående
+                mpris.setCanGoNext(window.hasNextEpisode())
+                mpris.setCanGoPrevious(window.hasPreviousEpisode())
             }
         }
         onRequestFailed: {
@@ -61,13 +64,44 @@ ApplicationWindow {
         onHasItemChanged: {
             window.playbackError = ""
             AppGlobals.playerVisible = player.hasItem
-            if (player.hasItem)
+            if (player.hasItem) {
                 window.pendingPodcastItem = absClient.getItem(player.itemId)
+                // Metadata till systemets media-kontroller (MPRIS)
+                mpris.setTrack(player.title, player.author,
+                               player.duration, player.coverUrl)
+            }
         }
         onPlaybackError: {
             window.playbackError = message
         }
     }
+
+    // Systemets media-kontroller (MPRIS): nästa/föregående avsnitt
+    Connections {
+        target: mpris
+        onNextRequested: window.playEpisodeAt(window.currentEpisodeIndex() + 1)
+        onPreviousRequested: window.playEpisodeAt(window.currentEpisodeIndex() - 1)
+    }
+
+    // Spåret spelat klart: markera slutfört på servern respektive starta
+    // nästa avsnitt i kön, beroende på inställningarna
+    Connections {
+        target: player
+        onEndOfTrack: {
+            if (settings.autoMarkFinished && player.episodeId.length > 0)
+                absClient.markEpisodeFinished(player.itemId, player.episodeId)
+            if (settings.autoPlayNext)
+                window.playEpisodeAt(window.currentEpisodeIndex() + 1)
+        }
+    }
+
+    // Inställningar som ska slå igenom direkt: synkningsintervallet
+    Connections {
+        target: settings
+        onSyncIntervalSecChanged: player.syncIntervalSec = settings.syncIntervalSec
+    }
+
+    Component.onCompleted: player.syncIntervalSec = settings.syncIntervalSec
 
     // Håll AppGlobals höjd synkad (växer t.ex. när ett felmeddelande visas)
     Binding {
@@ -241,8 +275,39 @@ ApplicationWindow {
               ? window.podcastItem.media.episodes : []
     }
 
+    // Avsnittslista för det spelade objektet, sorterad enligt inställningens
+    // kösortering (inställningsobjektet "settings" sätts i main.cpp)
+    function queueSortValue(ep) {
+        // Avsnittsnummer med reserv på index (avsnitt utan nummer)
+        return ep.episode || ep.index || 0
+    }
+
+    function sortedQueue() {
+        var eps = window.episodeList().slice(0)
+        var sort = settings.queueSort
+        if (sort === 1) {
+            eps.sort(function(a, b) { return window.queueSortValue(b) - window.queueSortValue(a) })
+        } else if (sort === 2) {
+            eps.sort(function(a, b) { return (a.addedAt || 0) - (b.addedAt || 0) })
+        } else if (sort === 3) {
+            eps.sort(function(a, b) { return (b.addedAt || 0) - (a.addedAt || 0) })
+        } else if (sort === 4) {
+            eps.sort(function(a, b) {
+                return String(a.title || "").localeCompare(String(b.title || ""))
+            })
+        } else if (sort === 5) {
+            eps.sort(function(a, b) {
+                return String(b.title || "").localeCompare(String(a.title || ""))
+            })
+        } else {
+            // 0: Avsnitt stigande (standard)
+            eps.sort(function(a, b) { return window.queueSortValue(a) - window.queueSortValue(b) })
+        }
+        return eps
+    }
+
     function currentEpisodeIndex() {
-        var eps = window.episodeList()
+        var eps = window.sortedQueue()
         if (player.episodeId.length === 0)
             return -1
         for (var i = 0; i < eps.length; i++) {
@@ -262,7 +327,7 @@ ApplicationWindow {
     }
 
     function playEpisodeAt(index) {
-        var eps = window.episodeList()
+        var eps = window.sortedQueue()
         if (index < 0 || index >= eps.length)
             return
         var ep = eps[index]

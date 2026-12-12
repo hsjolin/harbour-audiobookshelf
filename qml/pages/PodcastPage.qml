@@ -20,11 +20,13 @@ Page {
     property int pendingProgress: -1
     property bool scrolledToLastPlayed: false
 
-    // Filter: 0=alla, 1=pågående, 2=slutförda, 3=ofullständiga
-    property int filterIndex: 0
+    // Filter: 0=alla, 1=pågående, 2=slutförda, 3=ofullständiga.
+    // Standardvärdena kommer från inställningssidan (settings.defaultFilter/
+    // defaultSort; båda 0 = Alla/Avsnitt stigande).
+    property int filterIndex: settings.defaultFilter
     // Sortering: 0=avsnitt stigande, 1=avsnitt fallande, 2=senast tillagt,
     // 3=längd, 4=titel
-    property int sortIndex: 0
+    property int sortIndex: settings.defaultSort
 
     SilicaListView {
         id: episodeView
@@ -479,9 +481,10 @@ Page {
             return
         }
 
-        // Rulla ned till det senast spelade avsnittet (första visningen,
-        // med standardfilter och standardsortering)
-        if (!scrolledToLastPlayed && filterMode() === "all" && sortIndex === 0) {
+        // Rulla ned till det senast spelade avsnittet vid första visningen —
+        // oavsett standardfilter/sortering, men bara om avsnittet inte är
+        // bortfiltrerat just nu
+        if (!scrolledToLastPlayed) {
             scrolledToLastPlayed = true
             var map2 = progressMap()
             var lastUpdate = 0
@@ -494,8 +497,17 @@ Page {
                 }
             }
             if (lastId.length > 0) {
-                pendingAnchorId = lastId
-                anchorTimer.restart()
+                var inList = false
+                for (var q = 0; q < list.length; q++) {
+                    if (list[q].ep && list[q].ep.id === lastId) {
+                        inList = true
+                        break
+                    }
+                }
+                if (inList) {
+                    pendingAnchorId = lastId
+                    anchorTimer.restart()
+                }
             }
         }
     }

@@ -8,6 +8,8 @@
 
 #include "absclient.h"
 #include "playercontroller.h"
+#include "mpris.h"
+#include "appsettings.h"
 
 int main(int argc, char *argv[])
 {
@@ -18,10 +20,14 @@ int main(int argc, char *argv[])
 
     AbsClient *client = new AbsClient(app);
     PlayerController *player = new PlayerController(client, app);
+    Mpris *mpris = new Mpris(player, app);
+    AppSettings *settings = new AppSettings(app);
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->rootContext()->setContextProperty("absClient", client);
     view->rootContext()->setContextProperty("player", player);
+    view->rootContext()->setContextProperty("mpris", mpris);
+    view->rootContext()->setContextProperty("settings", settings);
     view->setSource(SailfishApp::pathTo(QStringLiteral("qml/harbour-audiobookshelf.qml")));
     view->show();
 

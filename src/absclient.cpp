@@ -464,11 +464,24 @@ int AbsClient::updateMediaProgress(const QString &itemId, double time, double du
                                    const QString &episodeId)
 {
     QVariantMap body;
-    body.insert("time", time);
+    // Serverns fält heter currentTime (sekunder) — inte time. OBS: ABS <= 2.11
+    // använde "time", men 2.12+ förväntar sig currentTime och tolkar annars
+    // positionen som 0 (vilket gjorde att avsnitt försvann ur "Fortsätt lyssna").
+    body.insert("currentTime", time);
     body.insert("duration", duration);
-    // progress 0..1 krävs av servern när time/duration anges
+    // progress 0..1 krävs av servern när currentTime/duration anges
     if (duration > 0)
         body.insert("progress", time / duration);
+    QString path = "/api/me/progress/" + itemId;
+    if (!episodeId.isEmpty())
+        path += "/" + episodeId;
+    return apiPatch(path, body);
+}
+
+int AbsClient::markEpisodeFinished(const QString &itemId, const QString &episodeId)
+{
+    QVariantMap body;
+    body.insert("isFinished", true);
     QString path = "/api/me/progress/" + itemId;
     if (!episodeId.isEmpty())
         path += "/" + episodeId;

@@ -10,14 +10,19 @@ PlayerController::PlayerController(AbsClient *client, QObject *parent)
       m_pendingSessionRequest(-1),
       m_pendingResumeTime(-1),
       m_durationSec(0),
-      m_speed(1.0)
+      m_speed(1.0),
+      m_syncIntervalSec(15),
+      m_endEmitted(false)
 {
     connect(m_player, SIGNAL(positionChanged(qint64)), this, SLOT(onPositionChanged(qint64)));
     connect(m_player, SIGNAL(stateChanged(QMediaPlayer::State)), this, SLOT(onStateChanged(QMediaPlayer::State)));
     connect(m_player, SIGNAL(error(QMediaPlayer::Error)), this, SLOT(onError(QMediaPlayer::Error)));
+    connect(m_player, SIGNAL(mediaStatusChanged(QMediaPlayer::MediaStatus)),
+            this, SLOT(onMediaStatusChanged(QMediaPlayer::MediaStatus)));
 
     // Synka progress mot servern var 15:e sekund under uppspelning
-    m_syncTimer.setInterval(15000);
+    m_syncIntervalSec = 15;
+    m_syncTimer.setInterval(m_syncIntervalSec * 1000);
     connect(&m_syncTimer, SIGNAL(timeout()), this, SLOT(syncProgress()));
 
     connect(m_client, SIGNAL(requestFinished(int,QVariantMap)),
@@ -72,8 +77,13 @@ void PlayerController::play(const QString &itemId, const QString &title,
                             const QString &author, double resumeTime,
                             const QString &episodeId)
 {
+    // Spara positionen för eventuell pågående uppspelning innan bytet —
+    // objektet byter id här och den sista periodiska synken kan ligga
+    // upp till ett intervall bakåt.
+    saveProgress();
     // Stoppa eventuell pågående uppspelning först
     m_player->stop();
+    m_endEmitted = false;
     m_syncTimer.stop();
     m_sessionId.clear();
     emit sessionIdChanged();
@@ -195,6 +205,7 @@ void PlayerController::seek(qint64 positionMs)
     // (pa_threaded_mainloop_lock-assert i libgstpulseaudio) — undvik det.
     m_player->setPosition(positionMs);
     emit positionChanged();
+    emit seeked(positionMs);
 }
 
 void PlayerController::seekRelative(qint64 deltaMs)
@@ -205,8 +216,11 @@ void PlayerController::seekRelative(qint64 deltaMs)
 void PlayerController::stop()
 {
     m_syncTimer.stop();
-    m_player->stop();
+    // Spara INNAN spelaren stoppas: QMediaPlayer nollställer position()
+    // vid stop(), och en sparad position 0 skulle radera avsnittets
+    // progress på servern (det försvinner då ur "Fortsätt lyssna").
     saveProgress();
+    m_player->stop();
     m_itemId.clear();
     m_episodeId.clear();
     m_sessionId.clear();
@@ -220,6 +234,14 @@ void PlayerController::onPositionChanged(qint64)
     emit positionChanged();
 }
 
+void PlayerController::onMediaStatusChanged(QMediaPlayer::MediaStatus status)
+{
+    if (status == QMediaPlayer::EndOfMedia && !m_endEmitted) {
+        m_endEmitted = true;
+        emit endOfTrack();
+    }
+}
+
 void PlayerController::onStateChanged(QMediaPlayer::State state)
 {
     Q_UNUSED(state);
@@ -231,6 +253,17 @@ void PlayerController::onStateChanged(QMediaPlayer::State state)
 void PlayerController::onError(QMediaPlayer::Error)
 {
     emit playbackError(m_player->errorString());
+}
+
+void PlayerController::setSyncIntervalSec(int sec)
+{
+    if (sec < 1)
+        sec = 1;
+    if (m_syncIntervalSec == sec)
+        return;
+    m_syncIntervalSec = sec;
+    m_syncTimer.setInterval(sec * 1000);
+    emit syncIntervalSecChanged();
 }
 
 void PlayerController::syncProgress()

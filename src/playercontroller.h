@@ -26,6 +26,8 @@ class PlayerController : public QObject
     Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
     Q_PROPERTY(double speed READ speed WRITE setSpeed NOTIFY speedChanged)
+    Q_PROPERTY(int syncIntervalSec READ syncIntervalSec WRITE setSyncIntervalSec
+               NOTIFY syncIntervalSecChanged)
     Q_PROPERTY(QString itemId READ itemId NOTIFY hasItemChanged)
     Q_PROPERTY(QString episodeId READ episodeId NOTIFY episodeIdChanged)
     Q_PROPERTY(QString title READ title NOTIFY titleChanged)
@@ -42,6 +44,8 @@ public:
     qint64 duration() const;
     double speed() const { return m_speed; }
     void setSpeed(double speed);
+    int syncIntervalSec() const { return m_syncIntervalSec; }
+    void setSyncIntervalSec(int sec);
     QString episodeId() const { return m_episodeId; }
     QString itemId() const { return m_itemId; }
     QString title() const { return m_title; }
@@ -67,9 +71,14 @@ signals:
     void positionChanged();
     void durationChanged();
     void speedChanged();
+    void syncIntervalSecChanged();
     void titleChanged();
     void sessionIdChanged();
     void episodeIdChanged();
+    // Positionen har hopats till (seek/spolning) — används av MPRIS
+    void seeked(qint64 positionMs);
+    // Spåret spelat klart (EOS) — används för automatisk nästa avsnitt
+    void endOfTrack();
     void playbackError(const QString &message);
 
 private slots:
@@ -77,6 +86,7 @@ private slots:
     void onSessionFailed(int id, const QString &message);
     void onPositionChanged(qint64 position);
     void onStateChanged(QMediaPlayer::State state);
+    void onMediaStatusChanged(QMediaPlayer::MediaStatus status);
     void onError(QMediaPlayer::Error error);
     void syncProgress();
 
@@ -96,8 +106,10 @@ private:
     QString m_coverUrl;
     QString m_sessionId;
     QString m_ino;       // filens ino (fallback för servrar utan publika session-rutter)
+    bool m_endEmitted;   // endOfTrack redan skickad för detta spår
     qint64 m_durationSec;
     double m_speed;
+    int m_syncIntervalSec;
 };
 
 #endif // PLAYERCONTROLLER_H

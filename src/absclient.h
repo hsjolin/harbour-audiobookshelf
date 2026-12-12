@@ -69,6 +69,10 @@ public:
     Q_INVOKABLE int startPlaybackSession(const QString &itemId, const QString &episodeId = QString());
     Q_INVOKABLE int updateMediaProgress(const QString &itemId, double time, double duration,
                                          const QString &episodeId = QString());
+    // Markera avsnittet som klart på servern (isFinished; PATCH på samma
+    // progress-resurs som vanlig positionsynk) — används av inställningen
+    // "Markera avsnitt slutfört automatiskt"
+    Q_INVOKABLE int markEpisodeFinished(const QString &itemId, const QString &episodeId);
 
     // Bygg full URL för omslag (token i query så Image kan ladda den)
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
