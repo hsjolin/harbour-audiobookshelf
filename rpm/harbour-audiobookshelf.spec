@@ -32,11 +32,13 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}/usr/bin \
          %{buildroot}/usr/share/%{name}/ \
          %{buildroot}/usr/share/applications \
-         %{buildroot}/usr/share/icons/hicolor/86x86/apps
+         %{buildroot}/usr/share/icons/hicolor/86x86/apps \
+         %{buildroot}/usr/share/icons/hicolor/108x108/apps
 install -m 755 %{name} %{buildroot}/usr/bin/%{name}
 cp -r qml %{buildroot}/usr/share/%{name}/
 install -m 644 %{name}.desktop %{buildroot}/usr/share/applications/
-install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/
+install -m 644 icons/%{name}-86.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/%{name}.png
+install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/108x108/apps/%{name}.png
 
 %files
 %defattr(-,root,root,-)
@@ -44,3 +46,4 @@ install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/86x86/apps
 %{_datadir}/%{name}/
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/86x86/apps/%{name}.png
+%{_datadir}/icons/hicolor/108x108/apps/%{name}.png

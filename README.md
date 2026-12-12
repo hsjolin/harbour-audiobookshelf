@@ -15,6 +15,9 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - **Nätverk:** `QNetworkAccessManager` i `AbsClient` (src/absclient.cpp)
 - **Uppspelning:** `QMediaPlayer` i `PlayerController` (src/playercontroller.cpp)
 - **Lagring:** `QSettings` (server-URL, JWT-token, användarnamn)
+- **Rättigheter:** desktop-filen deklarerar `Permissions=Audio;Internet`
+  (sailjail) — appen ber vid första uppstart bara om uppspelning
+  (inkl. MPRIS-ägandet på D-Bus) och nätverk, inget annat
 
 ## Funktioner
 
