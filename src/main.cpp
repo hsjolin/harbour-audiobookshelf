@@ -12,19 +12,23 @@
 #include "playercontroller.h"
 #include "mpris.h"
 #include "appsettings.h"
+#include "settingsstore.h"
 
 int main(int argc, char *argv[])
 {
     QGuiApplication *app = SailfishApp::application(argc, argv);
-    QGuiApplication::setApplicationName("harbour-audiobookshelf");
-    QGuiApplication::setOrganizationName("harbour");
-    QSettings::setDefaultFormat(QSettings::IniFormat);
+    // Måste stämma med [X-Sailjail] i desktop-filen: sailjail whitelistar
+    // ~/.config/<OrganizationName>/<ApplicationName> för sandlådeappen och
+    // döljer övriga sökvägar under $HOME — QSettings-filen måste ligga där
+    // (se settingsstore.h) för att sessionen ska överleva omstarter.
+    QGuiApplication::setOrganizationName(QStringLiteral("com.familjensjolin"));
+    QGuiApplication::setApplicationName(QStringLiteral("audiobookshelf"));
 
     // System locale by default; an explicit language setting wins and
     // untranslated languages fall back to the English source strings.
     QTranslator *translator = new QTranslator(app);
     {
-        QSettings settings;
+        QSettings settings(appSettingsPath(), QSettings::IniFormat);
         const QString lang = settings.value(QStringLiteral("settings/language")).toString();
         const QLocale locale = lang.isEmpty() ? QLocale::system() : QLocale(lang);
         const QUrl trUrl = SailfishApp::pathTo(QStringLiteral("translations"));

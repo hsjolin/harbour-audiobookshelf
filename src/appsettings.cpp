@@ -1,7 +1,8 @@
 #include "appsettings.h"
 
 AppSettings::AppSettings(QObject *parent)
-    : QObject(parent)
+    : QObject(parent),
+      m_settings(appSettingsPath(), QSettings::IniFormat)
 {
     m_autoPlayNext = m_settings.value(QStringLiteral("settings/autoPlayNext"), false).toBool();
     m_queueSort = m_settings.value(QStringLiteral("settings/queueSort"), 0).toInt();

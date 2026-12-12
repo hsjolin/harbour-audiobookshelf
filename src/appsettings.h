@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QSettings>
+#include "settingsstore.h"
 
 /**
  * AppSettings — användarens inställningar, sparade i QSettings (samma
@@ -68,7 +69,7 @@ signals:
     void languageChanged();
 
 private:
-    QSettings m_settings;
+    QSettings m_settings;  // öppnad med appSettingsPath() i konstruktorn
     bool m_autoPlayNext;
     int m_queueSort;
     bool m_autoMarkFinished;

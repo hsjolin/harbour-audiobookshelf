@@ -14,7 +14,12 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - **UI:** Sailfish.Silica 1.0
 - **Nätverk:** `QNetworkAccessManager` i `AbsClient` (src/absclient.cpp)
 - **Uppspelning:** `QMediaPlayer` i `PlayerController` (src/playercontroller.cpp)
-- **Lagring:** `QSettings` (server-URL, JWT-token, användarnamn)
+- **Lagring:** `QSettings` (server-URL, JWT-token, användarnamn) i
+  `~/.config/com.familjensjolin/audiobookshelf/settings.ini` — appens
+  sandboxprivata katalog. Sailjail whitelistar endast `~/.config/
+  <OrganizationName>/<ApplicationName>` (ur `[X-Sailjail]` i desktop-filen)
+  och döljer alla andra sökvägar under `$HOME`, så QSettings-filen måste ligga
+  där för att inloggningen ska överleva omstarter i sandlådeläget
 - **Översättningar:** Qt Linguist-flödet (`translations/*.ts` → `.qm` med
   `lrelease`). Appen laddar systemspråket automatiskt vid start och faller
   tillbaka på de engelska källsträngarna för ospråkade språk. Källsträngarna

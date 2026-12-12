@@ -6,7 +6,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QJsonValue>
-#include <QSettings>
+#include "settingsstore.h"
 
 AbsClient::AbsClient(QObject *parent)
     : QObject(parent), m_nextId(1), m_refreshing(false),
@@ -24,7 +24,7 @@ AbsClient::AbsClient(QObject *parent)
 
 void AbsClient::loadSession()
 {
-    QSettings s;
+    QSettings s(appSettingsPath(), QSettings::IniFormat);
     m_serverUrl = s.value("server/url").toString();
     m_token = s.value("auth/token").toString();
     m_refreshToken = s.value("auth/refreshtoken").toString();
@@ -41,7 +41,7 @@ void AbsClient::loadSession()
 
 void AbsClient::saveSession()
 {
-    QSettings s;
+    QSettings s(appSettingsPath(), QSettings::IniFormat);
     s.setValue("server/url", m_serverUrl);
     s.setValue("auth/token", m_token);
     s.setValue("auth/refreshtoken", m_refreshToken);
@@ -65,7 +65,7 @@ void AbsClient::forgetCredentials()
     m_password.clear();
     m_userName.clear();
     m_logoutRequested = true;
-    QSettings s;
+    QSettings s(appSettingsPath(), QSettings::IniFormat);
     s.remove("auth/password");
     s.remove("auth/username");
     s.remove("auth/token");
@@ -90,7 +90,7 @@ void AbsClient::logout()
     m_password.clear();
     // Användarnamnet och server-url:n behålls så att inloggningsfältena är
     // förifyllda; tokens tas bort så att sessionen inte återupptas.
-    QSettings s;
+    QSettings s(appSettingsPath(), QSettings::IniFormat);
     s.remove("auth/token");
     s.remove("auth/refreshtoken");
     s.sync();
@@ -363,7 +363,7 @@ int AbsClient::login(const QString &url, const QString &username, const QString 
     // Cacha server-url och användarnamn direkt (även om inloggningen
     // misslyckas) så att fälten är förifyllda nästa gång. Lösenordet hålls
     // bara i minnet under sessionen och skrivs aldrig till disk.
-    QSettings s;
+    QSettings s(appSettingsPath(), QSettings::IniFormat);
     s.setValue("server/url", m_serverUrl);
     s.setValue("auth/username", m_userName);
     s.sync();
