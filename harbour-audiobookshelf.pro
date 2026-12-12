@@ -33,6 +33,12 @@ qml.files = qml
 qml.path = /usr/share/$$TARGET
 INSTALLS += qml
 
+translations.files = translations
+translations.path = /usr/share/$$TARGET
+INSTALLS += translations
+
+TRANSLATIONS += translations/harbour-audiobookshelf-sv.ts
+
 desktop.files = harbour-audiobookshelf.desktop
 desktop.path = /usr/share/applications
 INSTALLS += desktop

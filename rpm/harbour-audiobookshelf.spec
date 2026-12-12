@@ -36,6 +36,9 @@ mkdir -p %{buildroot}/usr/bin \
          %{buildroot}/usr/share/icons/hicolor/108x108/apps
 install -m 755 %{name} %{buildroot}/usr/bin/%{name}
 cp -r qml %{buildroot}/usr/share/%{name}/
+# .qm files are committed pre-compiled; the CI build has no lrelease.
+mkdir -p %{buildroot}/usr/share/%{name}/translations
+install -m 644 translations/*.qm %{buildroot}/usr/share/%{name}/translations/
 install -m 644 %{name}.desktop %{buildroot}/usr/share/applications/
 install -m 644 icons/%{name}-86.png %{buildroot}/usr/share/icons/hicolor/86x86/apps/%{name}.png
 install -m 644 icons/%{name}.png %{buildroot}/usr/share/icons/hicolor/108x108/apps/%{name}.png

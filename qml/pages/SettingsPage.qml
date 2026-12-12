@@ -10,31 +10,36 @@ Page {
 
     // Kösorteringens val (måste stämma med sortedQueue() i huvudfönstret)
     property var queueSortNames: [
-        "Avsnitt stigande",
-        "Avsnitt fallande",
-        "Tillagd stigande",
-        "Tillagd fallande",
-        "Titel stigande",
-        "Titel fallande"
+        qsTr("Episode ascending"),
+        qsTr("Episode descending"),
+        qsTr("Added ascending"),
+        qsTr("Added descending"),
+        qsTr("Title ascending"),
+        qsTr("Title descending")
     ]
 
     property var syncIntervalNames: [
-        "5 sekunder",
-        "15 sekunder",
-        "30 sekunder",
-        "1 minut"
+        qsTr("5 seconds"),
+        qsTr("15 seconds"),
+        qsTr("30 seconds"),
+        qsTr("1 minute")
     ]
     property var syncIntervalValues: [ 5, 15, 30, 60 ]
 
     // Filter/sorteringsvalen på poddsidan
-    property var filterNames: [ "Alla", "Pågående", "Slutförda", "Ofullständiga" ]
+    property var filterNames: [ qsTr("All"), qsTr("In progress"), qsTr("Finished"), qsTr("Unfinished") ]
     property var episodeSortNames: [
-        "Avsnitt stigande",
-        "Avsnitt fallande",
-        "Senast tillagt",
-        "Längd",
-        "Titel"
+        qsTr("Episode ascending"),
+        qsTr("Episode descending"),
+        qsTr("Recently added"),
+        qsTr("Length"),
+        qsTr("Title")
     ]
+
+    // Språkvalen; koderna måste stämma med main.cpp (settings/language).
+    // Språken visas på sitt eget språk enligt konvention.
+    property var languageCodes: [ "", "en", "sv" ]
+    property var languageNames: [ qsTr("System default"), "English", "Svenska" ]
 
     SilicaFlickable {
         anchors.left: parent.left
@@ -50,7 +55,7 @@ Page {
             width: parent.width
             spacing: Theme.paddingSmall
 
-            PageHeader { title: "Inställningar" }
+            PageHeader { title: qsTr("Settings") }
 
             Label {
                 x: AppGlobals.pageMargin
@@ -58,16 +63,48 @@ Page {
                 font.pixelSize: Theme.fontSizeLarge
                 font.family: Theme.fontFamilyHeading
                 color: Theme.highlightColor
-                text: "Uppspelning"
+                text: qsTr("Language")
+            }
+
+            ValueButton {
+                x: AppGlobals.pageMargin
+                width: parent.width - 2 * AppGlobals.pageMargin
+                label: qsTr("Language")
+                value: settingsPage.languageName(settings.language)
+                onClicked: {
+                    var dialog = pageStack.push(languageDialog,
+                                                 { currentIndex: settingsPage.languageIndex(settings.language) })
+                    dialog.accepted.connect(function() {
+                        settings.language = settingsPage.languageCodes[dialog.currentIndex]
+                    })
+                }
+            }
+
+            Label {
+                x: AppGlobals.pageMargin
+                width: parent.width - 2 * AppGlobals.pageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: qsTr("Applied the next time the app starts.")
+            }
+
+            Label {
+                x: AppGlobals.pageMargin
+                width: parent.width - 2 * AppGlobals.pageMargin
+                font.pixelSize: Theme.fontSizeLarge
+                font.family: Theme.fontFamilyHeading
+                color: Theme.highlightColor
+                text: qsTr("Playback")
             }
 
             // Automatisk uppspelning av nästa avsnitt
             TextSwitch {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
-                text: "Spela nästa avsnitt automatiskt"
-                description: "Nästa avsnitt i uppspelningskön startar när " +
-                             "det aktuella är spelat klart"
+                text: qsTr("Play next episode automatically")
+                description: qsTr("The next episode in the play queue starts when ") +
+                             qsTr("the current one has finished playing")
                 checked: settings.autoPlayNext
                 onCheckedChanged: settings.autoPlayNext = checked
             }
@@ -76,9 +113,9 @@ Page {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
                 visible: settings.autoPlayNext
-                label: "Kösortering"
+                label: qsTr("Queue sorting")
                 value: settingsPage.queueSortNames[settings.queueSort]
-                       || "Avsnitt stigande"
+                       || qsTr("Episode ascending")
                 onClicked: {
                     var dialog = pageStack.push(queueSortDialog,
                                                  { currentIndex: settings.queueSort })
@@ -92,9 +129,9 @@ Page {
             TextSwitch {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
-                text: "Markera avsnitt slutfört"
-                description: "Avsnittet markeras som slutfört på servern när " +
-                             "det spelats klart"
+                text: qsTr("Mark episodes finished")
+                description: qsTr("The episode is marked as finished on the server ") +
+                             qsTr("when it has been fully played")
                 checked: settings.autoMarkFinished
                 onCheckedChanged: settings.autoMarkFinished = checked
             }
@@ -105,14 +142,14 @@ Page {
                 font.pixelSize: Theme.fontSizeLarge
                 font.family: Theme.fontFamilyHeading
                 color: Theme.highlightColor
-                text: "Synkning"
+                text: qsTr("Syncing")
             }
 
             // Hur ofta positionen sparas mot servern
             ValueButton {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
-                label: "Synkningsintervall"
+                label: qsTr("Sync interval")
                 value: settingsPage.syncIntervalName(settings.syncIntervalSec)
                 onClicked: {
                     var dialog = pageStack.push(syncIntervalDialog,
@@ -129,8 +166,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "Hur ofta uppspelningspositionen sparas mot servern. " +
-                      "Längre intervall spar batteri och data."
+                text: qsTr("How often the playback position is saved to the ") +
+                      qsTr("server. Longer intervals save battery and data.")
             }
 
             Label {
@@ -139,15 +176,15 @@ Page {
                 font.pixelSize: Theme.fontSizeLarge
                 font.family: Theme.fontFamilyHeading
                 color: Theme.highlightColor
-                text: "Poddsidor"
+                text: qsTr("Podcast pages")
             }
 
             // Standardfilter/sortering för poddsidans avsnittslista
             ValueButton {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
-                label: "Standardfilter"
-                value: settingsPage.filterNames[settings.defaultFilter] || "Alla"
+                label: qsTr("Default filter")
+                value: settingsPage.filterNames[settings.defaultFilter] || qsTr("All")
                 onClicked: {
                     var dialog = pageStack.push(filterDialog,
                                                  { currentIndex: settings.defaultFilter })
@@ -160,9 +197,9 @@ Page {
             ValueButton {
                 x: AppGlobals.pageMargin
                 width: parent.width - 2 * AppGlobals.pageMargin
-                label: "Standardsortering"
+                label: qsTr("Default sorting")
                 value: settingsPage.episodeSortNames[settings.defaultSort]
-                       || "Avsnitt stigande"
+                       || qsTr("Episode ascending")
                 onClicked: {
                     var dialog = pageStack.push(episodeSortDialog,
                                                  { currentIndex: settings.defaultSort })
@@ -178,8 +215,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "Förinställt filter och sortering på poddsidans " +
-                      "avsnittslista när den öppnas."
+                text: qsTr("Preset filter and sorting for the episode list ") +
+                      qsTr("when opening a podcast.")
             }
         }
 
@@ -192,14 +229,23 @@ Page {
     }
 
     function syncIntervalName(sec) {
-        return syncIntervalNames[syncIntervalIndex(sec)] || "15 sekunder"
+        return syncIntervalNames[syncIntervalIndex(sec)] || qsTr("15 seconds")
+    }
+
+    function languageIndex(code) {
+        var idx = languageCodes.indexOf(code)
+        return idx >= 0 ? idx : 0
+    }
+
+    function languageName(code) {
+        return languageNames[languageIndex(code)] || qsTr("System default")
     }
 
     // Valdialog för kösortering (samma mönster som övriga valdialoger)
     Component {
         id: queueSortDialog
         ValueDialog {
-            title: "Sortera uppspelningskön"
+            title: qsTr("Sort play queue")
             model: settingsPage.queueSortNames
         }
     }
@@ -207,7 +253,7 @@ Page {
     Component {
         id: syncIntervalDialog
         ValueDialog {
-            title: "Synkningsintervall"
+            title: qsTr("Sync interval")
             model: settingsPage.syncIntervalNames
         }
     }
@@ -215,7 +261,7 @@ Page {
     Component {
         id: filterDialog
         ValueDialog {
-            title: "Standardfilter"
+            title: qsTr("Default filter")
             model: settingsPage.filterNames
         }
     }
@@ -223,8 +269,16 @@ Page {
     Component {
         id: episodeSortDialog
         ValueDialog {
-            title: "Standardsortering"
+            title: qsTr("Default sorting")
             model: settingsPage.episodeSortNames
+        }
+    }
+
+    Component {
+        id: languageDialog
+        ValueDialog {
+            title: qsTr("Language")
+            model: settingsPage.languageNames
         }
     }
 }

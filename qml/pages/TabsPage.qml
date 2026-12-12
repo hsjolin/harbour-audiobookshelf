@@ -104,7 +104,7 @@ Page {
                             font.pixelSize: Theme.fontSizeLarge
                             font.family: Theme.fontFamilyHeading
                             color: Theme.highlightColor
-                            text: "Fortsätt lyssna"
+                            text: qsTr("Continue listening")
                         }
                         SilicaListView {
                             x: tabsPage.pageMargin
@@ -129,7 +129,7 @@ Page {
                             font.pixelSize: Theme.fontSizeLarge
                             font.family: Theme.fontFamilyHeading
                             color: Theme.highlightColor
-                            text: "Senast tillagda avsnitt"
+                            text: qsTr("Recently added episodes")
                         }
                         SilicaListView {
                             x: tabsPage.pageMargin
@@ -154,7 +154,7 @@ Page {
                             font.pixelSize: Theme.fontSizeLarge
                             font.family: Theme.fontFamilyHeading
                             color: Theme.highlightColor
-                            text: "Senast tillagda poddar"
+                            text: qsTr("Recently added podcasts")
                         }
                         SilicaListView {
                             x: tabsPage.pageMargin
@@ -179,7 +179,7 @@ Page {
                             font.pixelSize: Theme.fontSizeLarge
                             font.family: Theme.fontFamilyHeading
                             color: Theme.highlightColor
-                            text: "Lyssna igen"
+                            text: qsTr("Listen again")
                         }
                         SilicaListView {
                             x: tabsPage.pageMargin
@@ -204,8 +204,8 @@ Page {
 
                 ViewPlaceholder {
                     enabled: !tabsPage.homeLoading && tabsPage.sectionsEmpty()
-                    text: "Inget att visa än"
-                    hintText: "Spela ett avsnitt för att se det här"
+                    text: qsTr("Nothing to show yet")
+                    hintText: qsTr("Play an episode to see it here")
                 }
             }
         }
@@ -232,7 +232,7 @@ Page {
                     width: libraryView.width
                     spacing: Theme.paddingSmall
 
-                    PageHeader { title: "Bibliotek" }
+                    PageHeader { title: qsTr("Library") }
 
                     Row {
                         x: tabsPage.pageMargin
@@ -241,9 +241,9 @@ Page {
 
                         ValueButton {
                             width: (parent.width - parent.spacing) / 2
-                            label: "Genre"
+                            label: qsTr("Genre")
                             value: tabsPage.filterGenre >= 0
-                                   ? tabsPage.genreValues[tabsPage.filterGenre] : "Alla"
+                                   ? tabsPage.genreValues[tabsPage.filterGenre] : qsTr("All")
                             onClicked: {
                                 var dialog = pageStack.push(genreDialog,
                                                              { currentIndex: tabsPage.filterGenre + 1 })
@@ -256,9 +256,9 @@ Page {
 
                         ValueButton {
                             width: (parent.width - parent.spacing) / 2
-                            label: "Tagg"
+                            label: qsTr("Tag")
                             value: tabsPage.filterTag >= 0
-                                   ? tabsPage.tagValues[tabsPage.filterTag] : "Alla"
+                                   ? tabsPage.tagValues[tabsPage.filterTag] : qsTr("All")
                             onClicked: {
                                 var dialog = pageStack.push(tagDialog,
                                                              { currentIndex: tabsPage.filterTag + 1 })
@@ -277,9 +277,9 @@ Page {
 
                         ValueButton {
                             width: (parent.width - parent.spacing) / 2
-                            label: "Språk"
+                            label: qsTr("Language")
                             value: tabsPage.filterLang >= 0
-                                   ? tabsPage.langValues[tabsPage.filterLang] : "Alla"
+                                   ? tabsPage.langValues[tabsPage.filterLang] : qsTr("All")
                             onClicked: {
                                 var dialog = pageStack.push(langDialog,
                                                              { currentIndex: tabsPage.filterLang + 1 })
@@ -292,7 +292,7 @@ Page {
 
                         ValueButton {
                             width: (parent.width - parent.spacing) / 2
-                            label: "Sortering"
+                            label: qsTr("Sorting")
                             value: tabsPage.libSortName()
                             onClicked: {
                                 var dialog = pageStack.push(libSortDialog,
@@ -360,7 +360,7 @@ Page {
                                         parts.push(md.author)
                                     var num = modelData.media ? modelData.media.numEpisodes : 0
                                     if (num > 0)
-                                        parts.push(num + " avsnitt")
+                                        parts.push(num + " " + qsTr("episodes"))
                                     var size = tabsPage.formatSize(modelData.size)
                                     if (size.length > 0)
                                         parts.push(size)
@@ -383,7 +383,7 @@ Page {
 
                 ViewPlaceholder {
                     enabled: !tabsPage.libLoading && tabsPage.libVisible.length === 0
-                    text: "Inga poddar matchar filtret"
+                    text: qsTr("No podcasts match the filter")
                 }
             }
         }
@@ -406,7 +406,7 @@ Page {
                 spacing: AppGlobals.listSpacing
                 model: tabsPage.recentSessions
 
-                header: PageHeader { title: "Senast spelat" }
+                header: PageHeader { title: qsTr("Recently played") }
 
                 delegate: ListItem {
                     id: recentItem
@@ -482,7 +482,7 @@ Page {
 
                 ViewPlaceholder {
                     enabled: !tabsPage.recentLoading && tabsPage.recentSessions.length === 0
-                    text: "Inget spelat än"
+                    text: qsTr("Nothing played yet")
                 }
             }
         }
@@ -584,7 +584,7 @@ Page {
                     font.pixelSize: Theme.fontSizeLarge
                     font.family: Theme.fontFamilyHeading
                     color: Theme.highlightColor
-                    text: "Meny"
+                    text: qsTr("Menu")
                 }
 
                 // De tre vyerna; aktiv vy markeras
@@ -600,7 +600,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: tabsPage.currentTab === 0 || menuTab0.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Startsidan"
+                        text: qsTr("Home")
                     }
 
                     onClicked: {
@@ -621,7 +621,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: tabsPage.currentTab === 1 || menuTab1.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Bibliotek"
+                        text: qsTr("Library")
                     }
 
                     onClicked: {
@@ -642,7 +642,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: tabsPage.currentTab === 2 || menuTab2.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Senaste"
+                        text: qsTr("Recent")
                     }
 
                     onClicked: {
@@ -664,7 +664,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: menuSettingsItem.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Inställningar"
+                        text: qsTr("Settings")
                     }
 
                     onClicked: {
@@ -686,7 +686,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: menuRefreshItem.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Uppdatera"
+                        text: qsTr("Refresh")
                     }
 
                     onClicked: {
@@ -708,7 +708,7 @@ Page {
                         font.pixelSize: Theme.fontSizeMedium
                         color: menuLogoutItem.highlighted
                                ? Theme.highlightColor : Theme.primaryColor
-                        text: "Logga ut"
+                        text: qsTr("Log out")
                     }
 
                     onClicked: {
@@ -830,8 +830,8 @@ Page {
             canAccept: true
             SilicaListView {
                 anchors.fill: parent
-                model: ["Alla"].concat(tabsPage.genreValues)
-                header: DialogHeader { title: "Filtrera på genre"; acceptText: "OK" }
+                model: [qsTr("All")].concat(tabsPage.genreValues)
+                header: DialogHeader { title: qsTr("Filter by genre"); acceptText: "OK" }
                 delegate: ListItem {
                     id: genreOption
                     contentHeight: Theme.itemSizeSmall
@@ -865,8 +865,8 @@ Page {
             canAccept: true
             SilicaListView {
                 anchors.fill: parent
-                model: ["Alla"].concat(tabsPage.tagValues)
-                header: DialogHeader { title: "Filtrera på tagg"; acceptText: "OK" }
+                model: [qsTr("All")].concat(tabsPage.tagValues)
+                header: DialogHeader { title: qsTr("Filter by tag"); acceptText: "OK" }
                 delegate: ListItem {
                     id: tagOption
                     contentHeight: Theme.itemSizeSmall
@@ -900,8 +900,8 @@ Page {
             canAccept: true
             SilicaListView {
                 anchors.fill: parent
-                model: ["Alla"].concat(tabsPage.langValues)
-                header: DialogHeader { title: "Filtrera på språk"; acceptText: "OK" }
+                model: [qsTr("All")].concat(tabsPage.langValues)
+                header: DialogHeader { title: qsTr("Filter by language"); acceptText: "OK" }
                 delegate: ListItem {
                     id: langOption
                     contentHeight: Theme.itemSizeSmall
@@ -935,9 +935,9 @@ Page {
             canAccept: true
             SilicaListView {
                 anchors.fill: parent
-                model: ["Titel", "Författare", "Tillagd", "Storlek",
-                        "Antal avsnitt", "Skapad", "Ändrad"]
-                header: DialogHeader { title: "Sortera bibliotek"; acceptText: "OK" }
+                model: [qsTr("Title"), qsTr("Author"), qsTr("Added"), qsTr("Size"),
+                        qsTr("Episodes"), qsTr("Created"), qsTr("Modified")]
+                header: DialogHeader { title: qsTr("Sort library"); acceptText: "OK" }
                 delegate: ListItem {
                     id: sortOption
                     contentHeight: Theme.itemSizeSmall
@@ -1088,8 +1088,8 @@ Page {
     }
 
     function libSortName() {
-        return ["Titel", "Författare", "Tillagd", "Storlek",
-                "Antal avsnitt", "Skapad", "Ändrad"][libSort] || "Titel"
+        return [qsTr("Title"), qsTr("Author"), qsTr("Added"), qsTr("Size"),
+                qsTr("Episodes"), qsTr("Created"), qsTr("Modified")][libSort] || qsTr("Title")
     }
 
     // ---------------------------------------------------------------
@@ -1150,10 +1150,10 @@ Page {
         if (diff < 0)
             diff = 0
         if (diff < 3600000)
-            return Math.max(1, Math.floor(diff / 60000)) + " min sedan"
+            return Math.max(1, Math.floor(diff / 60000)) + " " + qsTr("min ago")
         if (diff < 86400000)
-            return Math.floor(diff / 3600000) + " h sedan"
-        return Math.floor(diff / 86400000) + " dagar sedan"
+            return Math.floor(diff / 3600000) + " " + qsTr("h ago")
+        return Math.floor(diff / 86400000) + " " + qsTr("days ago")
     }
 
     onStatusChanged: {

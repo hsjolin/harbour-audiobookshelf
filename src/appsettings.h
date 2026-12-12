@@ -31,6 +31,8 @@ class AppSettings : public QObject
                NOTIFY defaultFilterChanged)
     Q_PROPERTY(int defaultSort READ defaultSort WRITE setDefaultSort
                NOTIFY defaultSortChanged)
+    // Appens språk: "" = systemspråket, annars en QLocale-kod ("en", "sv")
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
 
 public:
     explicit AppSettings(QObject *parent = 0);
@@ -53,6 +55,9 @@ public:
     int defaultSort() const { return m_defaultSort; }
     void setDefaultSort(int value);
 
+    QString language() const { return m_language; }
+    void setLanguage(const QString &value);
+
 signals:
     void autoPlayNextChanged();
     void queueSortChanged();
@@ -60,6 +65,7 @@ signals:
     void syncIntervalSecChanged();
     void defaultFilterChanged();
     void defaultSortChanged();
+    void languageChanged();
 
 private:
     QSettings m_settings;
@@ -69,6 +75,7 @@ private:
     int m_syncIntervalSec;
     int m_defaultFilter;
     int m_defaultSort;
+    QString m_language;
 };
 
 #endif // APPSETTINGS_H

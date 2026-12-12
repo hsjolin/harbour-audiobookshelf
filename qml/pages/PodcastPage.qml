@@ -122,37 +122,37 @@ Page {
                 width: parent.width - 2 * podcastPage.pageMargin
 
                 DetailItem {
-                    label: "Av"
+                    label: qsTr("By")
                     value: metadata.author || ""
                     visible: (metadata.author || "").length > 0
                 }
                 DetailItem {
-                    label: "Typ"
+                    label: qsTr("Type")
                     visible: (metadata.type || "").length > 0
-                    value: metadata.type === "serial" ? "Serial" : "Episodisk"
+                    value: metadata.type === "serial" ? qsTr("Serial") : qsTr("Episodic")
                 }
                 DetailItem {
-                    label: "Genre"
+                    label: qsTr("Genre")
                     value: genresText
                     visible: genresText.length > 0
                 }
                 DetailItem {
-                    label: "Språk"
+                    label: qsTr("Language")
                     value: (metadata.language || "").toUpperCase()
                     visible: (metadata.language || "").length > 0
                 }
                 DetailItem {
-                    label: "Avsnitt"
+                    label: qsTr("Episodes")
                     value: episodes.length > 0 ? String(episodes.length) : ""
                     visible: episodes.length > 0
                 }
                 DetailItem {
-                    label: "Total längd"
+                    label: qsTr("Total length")
                     value: totalDurationText
                     visible: totalDurationText.length > 0
                 }
                 DetailItem {
-                    label: "Total storlek"
+                    label: qsTr("Total size")
                     value: totalSizeText
                     visible: totalSizeText.length > 0
                 }
@@ -162,7 +162,7 @@ Page {
             ValueButton {
                 x: podcastPage.pageMargin
                 width: parent.width - 2 * podcastPage.pageMargin
-                label: "Filter"
+                label: qsTr("Filter")
                 value: podcastPage.filterName()
                 onClicked: {
                     var dialog = pageStack.push(filterDialog,
@@ -177,7 +177,7 @@ Page {
             ValueButton {
                 x: podcastPage.pageMargin
                 width: parent.width - 2 * podcastPage.pageMargin
-                label: "Sortering"
+                label: qsTr("Sorting")
                 value: podcastPage.sortName()
                 onClicked: {
                     var dialog = pageStack.push(sortDialog,
@@ -235,7 +235,7 @@ Page {
                             truncationMode: TruncationMode.Fade
                             font.pixelSize: Theme.fontSizeMedium
                             color: episodeItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                            text: modelData.ep.title || "Avsnitt"
+                            text: modelData.ep.title || qsTr("Episode")
                         }
                         Label {
                             id: statusLabel
@@ -254,7 +254,7 @@ Page {
                         text: {
                             var parts = []
                             if (modelData.ep.episode)
-                                parts.push("Avsnitt " + modelData.ep.episode)
+                                parts.push(qsTr("Episode") + " " + modelData.ep.episode)
                             var dur = episodeDuration(modelData.ep)
                             if (dur > 0)
                                 parts.push(formatSec(dur))
@@ -278,14 +278,14 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: "Uppdatera"
+                text: qsTr("Refresh")
                 onClicked: podcastPage.refresh()
             }
         }
 
         ViewPlaceholder {
             enabled: !loadingData() && podcastPage.episodeList.length === 0
-            text: "Inga avsnitt matchar filtret"
+            text: qsTr("No episodes match the filter")
         }
     }
 
@@ -335,7 +335,7 @@ Page {
         var hours = Math.floor(sec / 3600)
         var mins = Math.floor((sec % 3600) / 60)
         if (hours > 0)
-            return hours + " tim " + mins + " min"
+            return hours + " " + qsTr("h") + " " + mins + " " + qsTr("min")
         return mins + " min"
     }
 
@@ -345,12 +345,12 @@ Page {
     }
 
     function filterName() {
-        return ["Alla", "Pågående", "Slutförda", "Ofullständiga"][filterIndex] || "Alla"
+        return [qsTr("All"), qsTr("In progress"), qsTr("Finished"), qsTr("Unfinished")][filterIndex] || qsTr("All")
     }
 
     function sortName() {
-        return ["Avsnitt stigande", "Avsnitt fallande", "Senast tillagt",
-                "Längd", "Titel"][sortIndex] || "Avsnitt stigande"
+        return [qsTr("Episode ascending"), qsTr("Episode descending"), qsTr("Recently added"),
+                qsTr("Length"), qsTr("Title")][sortIndex] || qsTr("Episode ascending")
     }
 
 
@@ -382,7 +382,7 @@ Page {
         if (!prog)
             return ""
         if (prog.isFinished)
-            return "Slutfört"
+            return qsTr("Finished")
         if (prog.progress > 0)
             return Math.round(prog.progress * 100) + " %"
         return ""
@@ -543,9 +543,9 @@ Page {
 
             SilicaListView {
                 anchors.fill: parent
-                model: ["Alla", "Pågående", "Slutförda", "Ofullständiga"]
+                model: [qsTr("All"), qsTr("In progress"), qsTr("Finished"), qsTr("Unfinished")]
                 header: DialogHeader {
-                    title: "Filtrera avsnitt"
+                    title: qsTr("Filter episodes")
                     acceptText: "OK"
                 }
                 delegate: ListItem {
@@ -585,10 +585,10 @@ Page {
 
             SilicaListView {
                 anchors.fill: parent
-                model: ["Avsnitt stigande", "Avsnitt fallande", "Senast tillagt",
-                        "Längd", "Titel"]
+                model: [qsTr("Episode ascending"), qsTr("Episode descending"), qsTr("Recently added"),
+                        qsTr("Length"), qsTr("Title")]
                 header: DialogHeader {
-                    title: "Sortera avsnitt"
+                    title: qsTr("Sort episodes")
                     acceptText: "OK"
                 }
                 delegate: ListItem {

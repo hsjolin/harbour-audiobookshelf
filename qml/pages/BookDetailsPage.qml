@@ -35,7 +35,7 @@ Page {
             width: parent.width
             spacing: Theme.paddingSmall
 
-            PageHeader { title: "Detaljer" }
+            PageHeader { title: qsTr("Details") }
 
             // Omslagsbild med marginal runt om
             Item {
@@ -117,39 +117,39 @@ Page {
                 width: parent.width - 2 * detailsPage.pageMargin
 
                 DetailItem {
-                    label: "Av"
+                    label: qsTr("By")
                     value: metadata.author || ""
                     visible: (metadata.author || "").length > 0
                 }
                 DetailItem {
-                    label: "Typ"
+                    label: qsTr("Type")
                     visible: isPodcast && (metadata.type || "").length > 0
-                    value: metadata.type === "serial" ? "Serial" : "Episodisk"
+                    value: metadata.type === "serial" ? qsTr("Serial") : qsTr("Episodic")
                 }
                 DetailItem {
-                    label: "Genre"
+                    label: qsTr("Genre")
                     value: genresText
                     visible: genresText.length > 0
                 }
                 DetailItem {
-                    label: "Språk"
+                    label: qsTr("Language")
                     value: (metadata.language || "").toUpperCase()
                     visible: (metadata.language || "").length > 0
                 }
                 DetailItem {
-                    label: "Längd"
+                    label: qsTr("Length")
                     value: durationText
                     visible: durationText.length > 0
                 }
                 DetailItem {
-                    label: "Storlek"
+                    label: qsTr("Size")
                     value: sizeText
                     visible: sizeText.length > 0
                 }
                 DetailItem {
-                    label: "Avsnitt"
+                    label: qsTr("Episode")
                     visible: isPodcast && episode !== null
-                    value: episodeIndex + " av " + episodeCount
+                    value: episodeIndex + " " + qsTr("of") + " " + episodeCount
                 }
             }
 
@@ -212,7 +212,7 @@ Page {
         var hours = Math.floor(total / 3600)
         var mins = Math.floor((total % 3600) / 60)
         if (hours > 0)
-            return hours + " tim " + mins + " min"
+            return hours + " " + qsTr("h") + " " + mins + " " + qsTr("min")
         return mins + " min"
     }
 

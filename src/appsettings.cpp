@@ -11,6 +11,7 @@ AppSettings::AppSettings(QObject *parent)
         m_syncIntervalSec = 1;
     m_defaultFilter = m_settings.value(QStringLiteral("settings/defaultFilter"), 0).toInt();
     m_defaultSort = m_settings.value(QStringLiteral("settings/defaultSort"), 0).toInt();
+    m_language = m_settings.value(QStringLiteral("settings/language")).toString();
 }
 
 void AppSettings::setAutoPlayNext(bool value)
@@ -67,4 +68,13 @@ void AppSettings::setDefaultSort(int value)
     m_defaultSort = value;
     m_settings.setValue(QStringLiteral("settings/defaultSort"), value);
     emit defaultSortChanged();
+}
+
+void AppSettings::setLanguage(const QString &value)
+{
+    if (m_language == value)
+        return;
+    m_language = value;
+    m_settings.setValue(QStringLiteral("settings/language"), value);
+    emit languageChanged();
 }

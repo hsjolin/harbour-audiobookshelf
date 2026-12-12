@@ -23,7 +23,7 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: "Glöm sparad inloggning"
+                text: qsTr("Forget saved login")
                 onClicked: {
                     absClient.forgetCredentials()
                     usernameField.text = ""
@@ -54,7 +54,7 @@ Page {
             TextField {
                 id: serverField
                 width: parent.width
-                label: "Server"
+                label: qsTr("Server")
                 placeholderText: "https://audiobookshelf.example.com"
                 text: absClient.serverUrl
                 inputMethodHints: Qt.ImhUrlCharactersOnly
@@ -65,8 +65,8 @@ Page {
             TextField {
                 id: usernameField
                 width: parent.width
-                label: "Användarnamn"
-                placeholderText: "användarnamn"
+                label: qsTr("Username")
+                placeholderText: qsTr("username")
                 text: absClient.userName
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: passwordField.focus = true
@@ -75,7 +75,7 @@ Page {
             PasswordField {
                 id: passwordField
                 width: parent.width
-                label: "Lösenord"
+                label: qsTr("Password")
                 // Utan Qt.ImhHiddenText fungerar den inbyggda inklistringen
                 // (tangentbordet/urklipp); texten döljs ändå via echoMode och
                 // PasswordFieldens egna visa-knapp finns kvar.
@@ -86,7 +86,7 @@ Page {
 
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: busy ? "Loggar in…" : "Logga in"
+                text: busy ? qsTr("Logging in…") : qsTr("Log in")
                 enabled: !busy && serverField.text.length > 0 &&
                          usernameField.text.length > 0 && passwordField.text.length > 0
                 onClicked: doLogin()

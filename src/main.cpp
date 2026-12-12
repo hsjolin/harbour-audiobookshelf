@@ -3,6 +3,8 @@
 #include <QQmlContext>
 #include <QScopedPointer>
 #include <QSettings>
+#include <QTranslator>
+#include <QLocale>
 
 #include <sailfishapp.h>
 
@@ -17,6 +19,20 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName("harbour-audiobookshelf");
     QGuiApplication::setOrganizationName("harbour");
     QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    // System locale by default; an explicit language setting wins and
+    // untranslated languages fall back to the English source strings.
+    QTranslator *translator = new QTranslator(app);
+    {
+        QSettings settings;
+        const QString lang = settings.value(QStringLiteral("settings/language")).toString();
+        const QLocale locale = lang.isEmpty() ? QLocale::system() : QLocale(lang);
+        const QUrl trUrl = SailfishApp::pathTo(QStringLiteral("translations"));
+        const QString trPath = trUrl.isLocalFile() ? trUrl.toLocalFile() : trUrl.toString();
+        translator->load(locale, QStringLiteral("harbour-audiobookshelf"),
+                         QStringLiteral("-"), trPath, QStringLiteral(".qm"));
+    }
+    app->installTranslator(translator);
 
     AbsClient *client = new AbsClient(app);
     PlayerController *player = new PlayerController(client, app);

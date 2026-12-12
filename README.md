@@ -15,6 +15,15 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - **Nätverk:** `QNetworkAccessManager` i `AbsClient` (src/absclient.cpp)
 - **Uppspelning:** `QMediaPlayer` i `PlayerController` (src/playercontroller.cpp)
 - **Lagring:** `QSettings` (server-URL, JWT-token, användarnamn)
+- **Översättningar:** Qt Linguist-flödet (`translations/*.ts` → `.qm` med
+  `lrelease`). Appen laddar systemspråket automatiskt vid start och faller
+  tillbaka på de engelska källsträngarna för ospråkade språk. Källsträngarna
+  i QML (`qsTr`) och C++ (`tr()`) är engelska; svenska översättningar ligger
+  i `translations/harbour-audiobookshelf-sv.ts`. `.qm`-filerna är
+  incheckade färdigkompilerade eftersom CI-bygget saknar `lrelease` —
+  generera om dem med
+  `lrelease translations/harbour-audiobookshelf-sv.ts -qm translations/harbour-audiobookshelf-sv.qm`
+  efter ändringar i `.ts`-filen (eller i källsträngarna).
 - **Rättigheter:** desktop-filens `[X-Sailjail]`-grupp deklarerar
   `Permissions=Audio;Internet` — appen ber vid första uppstart bara om
   uppspelning (inkl. MPRIS-ägandet på D-Bus) och nätverk, inget annat.
@@ -59,9 +68,11 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - MPRIS på D-Bus (`org.mpris.MediaPlayer2.harbour.audiobookshelf`): systemets
   mediekontroller kan spela/pausa, spola, byta avsnitt och se metadata
 - Inställningssida (via sidomenyn, sparas i QSettings):
+  språk (systemspråket är standard, kan överstyras till en specifikt språk),
   spela nästa avsnitt automatiskt + kösortering, markera avsnitt slutfört
   vid spårslut, synkningsintervall för position, standardfilter/sortering
-  för poddsidans avsnittslista
+  för poddsidans avsnittslista (språkbytet aktiveras vid nästa appstart —
+  Qt 5.6 kan inte översätta om QML i runtime)
 - Startsidan uppdaterar sig varje gång den visas (gamla hyllor syns kvar
   tills nya data kommit, så sidan blinkar inte tom)
 - Uppspelning startar en playback-session (`POST /api/items/:id/play` med `forceDirectPlay`)

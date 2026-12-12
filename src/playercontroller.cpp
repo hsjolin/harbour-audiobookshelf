@@ -110,14 +110,14 @@ void PlayerController::onSessionStarted(int id, const QVariantMap &result)
 
     QVariantList tracks = result.value("audioTracks").toList();
     if (tracks.isEmpty()) {
-        emit playbackError(tr("Objektet saknar ljudspår."));
+        emit playbackError(tr("The item has no audio tracks."));
         return;
     }
 
     // playMethod: 0 = direktuppspelning, 2 = transkodning (HLS)
     int playMethod = result.value("playMethod").toInt();
     if (playMethod == 2) {
-        emit playbackError(tr("Servern omkodade ljudet (HLS), vilket appen inte kan spela."));
+        emit playbackError(tr("The server transcoded the audio (HLS), which the app cannot play."));
         return;
     }
 
@@ -143,7 +143,7 @@ void PlayerController::onSessionStarted(int id, const QVariantMap &result)
         }
     }
     if (url.isEmpty()) {
-        emit playbackError(tr("Kunde inte skapa någon ström-URL för ljudspåret."));
+        emit playbackError(tr("Could not create a stream URL for the audio track."));
         return;
     }
 

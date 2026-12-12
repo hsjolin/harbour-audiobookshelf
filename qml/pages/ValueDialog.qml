@@ -18,7 +18,7 @@ Dialog {
 
         header: DialogHeader {
             title: valueDialog.title
-            acceptText: "OK"
+            acceptText: qsTr("OK")
         }
 
         delegate: ListItem {
