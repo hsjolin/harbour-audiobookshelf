@@ -19,6 +19,13 @@
 // Installerar translatorn för det valda språket. System locale som standard;
 // en explicit språkinställning vinner, och ospråkade språk faller tillbaka
 // på de engelska källsträngarna (load misslyckas -> tom translator).
+//
+// OBS: filerna heter audiobookshelf-sv.qm — INTE harbour-audiobookshelf-*.qm.
+// libsailfishapp installerar nämligen en egen intern translator (med
+// QLocale::system()) som letar efter <appnamn>-<språk>.qm; hittar den filen
+// hindrar den språkbytet (en tom translator hos oss faller då tillbaka på
+// den interna, som fortfarande visar systemspråket). Med ett annat filnamn
+// laddar den interna tomt och den här translatorn är enda källan.
 static void applyLanguage(QGuiApplication *app, QTranslator *translator)
 {
     app->removeTranslator(translator);
@@ -27,7 +34,7 @@ static void applyLanguage(QGuiApplication *app, QTranslator *translator)
     const QLocale locale = lang.isEmpty() ? QLocale::system() : QLocale(lang);
     const QUrl trUrl = SailfishApp::pathTo(QStringLiteral("translations"));
     const QString trPath = trUrl.isLocalFile() ? trUrl.toLocalFile() : trUrl.toString();
-    translator->load(locale, QStringLiteral("harbour-audiobookshelf"),
+    translator->load(locale, QStringLiteral("audiobookshelf"),
                      QStringLiteral("-"), trPath, QStringLiteral(".qm"));
     app->installTranslator(translator);
 }

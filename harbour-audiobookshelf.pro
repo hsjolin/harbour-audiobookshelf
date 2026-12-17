@@ -37,7 +37,7 @@ translations.files = translations
 translations.path = /usr/share/$$TARGET
 INSTALLS += translations
 
-TRANSLATIONS += translations/harbour-audiobookshelf-sv.ts
+TRANSLATIONS += translations/audiobookshelf-sv.ts
 
 desktop.files = harbour-audiobookshelf.desktop
 desktop.path = /usr/share/applications

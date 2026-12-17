@@ -13,14 +13,16 @@ if [ ! -w "${HOME:-/nonexistent}" ]; then
     export HOME=/tmp
 fi
 
-# Generera .qm från .ts så att paketet alltid får aktuella översättningar
-# (appens .pro packar hela translations-katalogen; .qm i repot är bara en
-# reserv för miljöer utan lrelease). lrelease ligger i qt5:s bin-katalog
-# i Sailfish SDK och vanligtvis även i PATH.
+# Generera .qm från .ts så att paketet alltid får aktuella översättningar.
+# Filnamnet arvs INTE från appnamnet (audiobookshelf-*.qm, inte harbour-*):
+# libsailfishapp installerar en egen intern translator som letar efter
+# <appnamn>-<språk>.qm och den får inte hitta filerna (se main.cpp).
+# Den incheckade .qm-filen är reserv för miljöer utan lrelease; lrelease
+# ligger i qt5:s bin-katalog i Sailfish SDK och vanligtvis även i PATH.
 LRELEASE="$(command -v lrelease || true)"
 [ -n "$LRELEASE" ] || LRELEASE="/usr/lib64/qt5/bin/lrelease"
 if [ -x "$LRELEASE" ]; then
-    "$LRELEASE" translations/harbour-audiobookshelf-sv.ts
+    "$LRELEASE" translations/audiobookshelf-sv.ts
 else
     echo "VARNING: lrelease hittades inte — använder .qm-filen från repot"
 fi
