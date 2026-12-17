@@ -313,6 +313,18 @@
         <source>min</source>
         <translation>min</translation>
     </message>
+    <message>
+        <source>Play</source>
+        <translation>Spela</translation>
+    </message>
+    <message>
+        <source>Mark as played</source>
+        <translation>Markera som spelat</translation>
+    </message>
+    <message>
+        <source>Mark as unplayed</source>
+        <translation>Markera som ospelat</translation>
+    </message>
 </context>
 <context>
     <name>LoginPage</name>
@@ -450,6 +462,18 @@
     <message>
         <source>Queue sorting</source>
         <translation>Kösortering</translation>
+    </message>
+    <message>
+        <source>Skip played episodes</source>
+        <translation>Hoppa över spelade avsnitt</translation>
+    </message>
+    <message>
+        <source>Episodes already marked as finished are </source>
+        <translation>Avsnitt som redan är markerade som slutförda </translation>
+    </message>
+    <message>
+        <source>skipped when the next episode starts automatically</source>
+        <translation>hoppas över när nästa avsnitt startas automatiskt</translation>
     </message>
     <message>
         <source>Mark episodes finished</source>

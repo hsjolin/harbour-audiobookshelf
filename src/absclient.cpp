@@ -478,10 +478,11 @@ int AbsClient::updateMediaProgress(const QString &itemId, double time, double du
     return apiPatch(path, body);
 }
 
-int AbsClient::markEpisodeFinished(const QString &itemId, const QString &episodeId)
+int AbsClient::markEpisodeFinished(const QString &itemId, const QString &episodeId,
+                                   bool finished)
 {
     QVariantMap body;
-    body.insert("isFinished", true);
+    body.insert("isFinished", finished);
     QString path = "/api/me/progress/" + itemId;
     if (!episodeId.isEmpty())
         path += "/" + episodeId;

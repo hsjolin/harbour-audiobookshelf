@@ -63,6 +63,10 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
 - Globala marginaler i AppGlobals: ~3 mm sidmarginal, ~8 mm toppmarginal
   (kameraön), ~4 mm bottenmarginal, radavstånd och miniatyrstorlek i listor
 - Podd-sida med metadata-sammanfattning, sorterbar/filterbar avsnittslista
+- Knapp för att markera ett avsnitt som spelat/ospelat — i avsnittslistan
+  på poddsidan (bock-ikon, fylld = spelat) och på detaljsidan; statusen
+  sparas på servern (PATCH på progress-resursen med `isFinished`) och
+  uppdateras direkt i listan
 - Biblioteksvy med omslag (`GET /api/libraries/:id/items`, omslag via `/api/items/:id/cover?token=…`)
 - Detaljsida med omslagsbild, podd- och avsnittsnamn, upphovsperson,
   typ, genre, språk, längd, storlek och avsnittsnummer, med en
@@ -74,7 +78,8 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
   mediekontroller kan spela/pausa, spola, byta avsnitt och se metadata
 - Inställningssida (via sidomenyn, sparas i QSettings):
   språk (systemspråket är standard, kan överstyras till en specifikt språk),
-  spela nästa avsnitt automatiskt + kösortering, markera avsnitt slutfört
+  spela nästa avsnitt automatiskt + kösortering, hoppa över redan spelade
+  (slutförda) avsnitt vid automatisk nästa avsnitt, markera avsnitt slutfört
   vid spårslut, synkningsintervall för position, standardfilter/sortering
   för poddsidans avsnittslista (språkbytet aktiveras vid nästa appstart —
   Qt 5.6 kan inte översätta om QML i runtime)
@@ -163,6 +168,7 @@ qml/pages/BookDetailsPage.qml  detaljer + starta uppspelning
 | Starta session | `POST /api/items/:id/play` (med `forceDirectPlay: true`) |
 | Hämta progress | `GET /api/me/progress/:id` |
 | Spara progress | `PATCH /api/me/progress/:id[/:episodeId]` (fältet heter `currentTime`, inte `time` — servrar ≥ 2.12) |
+| Markera spelat/ospelat | `PATCH /api/me/progress/:id[/:episodeId]` med `isFinished: true/false` |
 | Strömma ljud | `GET /public/session/:id/track/:index` (ingen token, server ≥ 2.22) |
 | Förnya token | `POST /auth/refresh` (header `x-refresh-token: …`) |
 

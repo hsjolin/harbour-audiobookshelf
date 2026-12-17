@@ -125,6 +125,18 @@ Page {
                 }
             }
 
+            // Skippa redan spelade avsnitt vid automatisk nästa avsnitt
+            TextSwitch {
+                x: AppGlobals.pageMargin
+                width: parent.width - 2 * AppGlobals.pageMargin
+                visible: settings.autoPlayNext
+                text: qsTr("Skip played episodes")
+                description: qsTr("Episodes already marked as finished are ") +
+                             qsTr("skipped when the next episode starts automatically")
+                checked: settings.skipPlayedEpisodes
+                onCheckedChanged: settings.skipPlayedEpisodes = checked
+            }
+
             // Markera avsnitt slutfört på servern
             TextSwitch {
                 x: AppGlobals.pageMargin

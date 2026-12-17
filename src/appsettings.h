@@ -14,6 +14,8 @@
  *   queueSort     hur uppspelningskön sorteras
  *                 (0=avsnitt stig., 1=avsnitt fall., 2=tillagd stig.,
  *                  3=tillagd fall., 4=titel stig., 5=titel fall.)
+ *   skipPlayedEpisodes  hoppa över redan slutförda avsnitt när nästa
+ *                       avsnitt startas automatiskt (kräver autoPlayNext)
  *   autoMarkFinished   markera avsnitt slutfört på servern vid spårslut
  *   syncIntervalSec    hur ofta positionen synkas mot servern
  *   defaultFilter/defaultSort   standard på poddsidans avsnittslista
@@ -23,6 +25,8 @@ class AppSettings : public QObject
     Q_OBJECT
     Q_PROPERTY(bool autoPlayNext READ autoPlayNext WRITE setAutoPlayNext NOTIFY autoPlayNextChanged)
     Q_PROPERTY(int queueSort READ queueSort WRITE setQueueSort NOTIFY queueSortChanged)
+    Q_PROPERTY(bool skipPlayedEpisodes READ skipPlayedEpisodes WRITE setSkipPlayedEpisodes
+               NOTIFY skipPlayedEpisodesChanged)
     Q_PROPERTY(bool autoMarkFinished READ autoMarkFinished WRITE setAutoMarkFinished
                NOTIFY autoMarkFinishedChanged)
     Q_PROPERTY(int syncIntervalSec READ syncIntervalSec WRITE setSyncIntervalSec
@@ -44,6 +48,9 @@ public:
     int queueSort() const { return m_queueSort; }
     void setQueueSort(int value);
 
+    bool skipPlayedEpisodes() const { return m_skipPlayedEpisodes; }
+    void setSkipPlayedEpisodes(bool value);
+
     bool autoMarkFinished() const { return m_autoMarkFinished; }
     void setAutoMarkFinished(bool value);
 
@@ -62,6 +69,7 @@ public:
 signals:
     void autoPlayNextChanged();
     void queueSortChanged();
+    void skipPlayedEpisodesChanged();
     void autoMarkFinishedChanged();
     void syncIntervalSecChanged();
     void defaultFilterChanged();
@@ -72,6 +80,7 @@ private:
     QSettings m_settings;  // öppnad med appSettingsPath() i konstruktorn
     bool m_autoPlayNext;
     int m_queueSort;
+    bool m_skipPlayedEpisodes;
     bool m_autoMarkFinished;
     int m_syncIntervalSec;
     int m_defaultFilter;

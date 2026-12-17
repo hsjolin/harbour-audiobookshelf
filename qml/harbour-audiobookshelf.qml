@@ -25,6 +25,10 @@ ApplicationWindow {
     // Det spelade objektets avsnittslista (för föregående/nästa avsnitt)
     property var podcastItem: null
     property int pendingPodcastItem: -1
+    // Alla användarens progresser (för inställningen "Skippa spelade avsnitt":
+    // avsnitt med isFinished hoppas över vid automatisk nästa avsnitt)
+    property var progresses: []
+    property int pendingProgresses: -1
     property string playbackError: ""
 
     Connections {
@@ -51,11 +55,17 @@ ApplicationWindow {
                 // Avsnittslistan är klar: MPRIS kan styra nästa/föregående
                 mpris.setCanGoNext(window.hasNextEpisode())
                 mpris.setCanGoPrevious(window.hasPreviousEpisode())
+            } else if (id === window.pendingProgresses) {
+                window.pendingProgresses = -1
+                // Svaret är ett objekt: { "mediaProgress": [...] }
+                window.progresses = result.mediaProgress || []
             }
         }
         onRequestFailed: {
             if (id === window.pendingPodcastItem)
                 window.pendingPodcastItem = -1
+            else if (id === window.pendingProgresses)
+                window.pendingProgresses = -1
         }
     }
 
@@ -66,6 +76,8 @@ ApplicationWindow {
             AppGlobals.playerVisible = player.hasItem
             if (player.hasItem) {
                 window.pendingPodcastItem = absClient.getItem(player.itemId)
+                // Progresser behövs för att kunna skippa spelade avsnitt
+                window.pendingProgresses = absClient.getAllProgress()
                 // Metadata till systemets media-kontroller (MPRIS)
                 mpris.setTrack(player.title, player.author,
                                player.duration, player.coverUrl)
@@ -88,10 +100,18 @@ ApplicationWindow {
     Connections {
         target: player
         onEndOfTrack: {
-            if (settings.autoMarkFinished && player.episodeId.length > 0)
+            if (settings.autoMarkFinished && player.episodeId.length > 0) {
                 absClient.markEpisodeFinished(player.itemId, player.episodeId)
-            if (settings.autoPlayNext)
-                window.playEpisodeAt(window.currentEpisodeIndex() + 1)
+                window.setEpisodeFinished(player.itemId, player.episodeId, true)
+            }
+            if (settings.autoPlayNext) {
+                var next = window.currentEpisodeIndex() + 1
+                // Inställning "Skippa spelade avsnitt": hitta nästa avsnitt
+                // som inte redan är markerat slutfört (ingen = spela inget)
+                if (settings.skipPlayedEpisodes)
+                    next = window.nextUnplayedIndex(next)
+                window.playEpisodeAt(next)
+            }
         }
     }
 
@@ -324,6 +344,53 @@ ApplicationWindow {
     function hasNextEpisode() {
         var idx = window.currentEpisodeIndex()
         return idx >= 0 && idx < window.episodeList().length - 1
+    }
+
+    // Sant om avsnittet (i det spelade objektet) är markerat slutfört.
+    // Avsnitt utan progress alls räknas som ospelade.
+    function episodeFinished(epId) {
+        for (var i = 0; i < window.progresses.length; i++) {
+            var p = window.progresses[i]
+            if (p.libraryItemId === player.itemId && p.episodeId === epId)
+                return p.isFinished === true
+        }
+        return false
+    }
+
+    // Index för nästa ospelade avsnitt i den sorterade kön med start på
+    // from-index; -1 om inget finns (uppspelningen får då ta slut)
+    function nextUnplayedIndex(from) {
+        var eps = window.sortedQueue()
+        for (var i = from; i < eps.length; i++) {
+            if (!window.episodeFinished(eps[i].id))
+                return i
+        }
+        return -1
+    }
+
+    // Optimistisk lokal uppdatering av progress-listan (markera/avmarkera
+    // slutfört), så att skip-logiken ser rätt status direkt
+    function setEpisodeFinished(itemId, epId, finished) {
+        var list = []
+        var found = false
+        for (var i = 0; i < window.progresses.length; i++) {
+            var p = window.progresses[i]
+            if (p.libraryItemId === itemId && p.episodeId === epId) {
+                var copy = {}
+                for (var k in p)
+                    copy[k] = p[k]
+                copy.isFinished = finished
+                list.push(copy)
+                found = true
+            } else {
+                list.push(p)
+            }
+        }
+        if (!found) {
+            list.push({ libraryItemId: itemId, episodeId: epId,
+                        isFinished: finished })
+        }
+        window.progresses = list
     }
 
     function playEpisodeAt(index) {

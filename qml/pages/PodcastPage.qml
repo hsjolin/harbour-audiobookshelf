@@ -18,6 +18,7 @@ Page {
     property var episodeList: []   // filtrerad + sorterad visningslista
     property int pendingItem: -1
     property int pendingProgress: -1
+    property int pendingMark: -1
     property bool scrolledToLastPlayed: false
 
     // Filter: 0=alla, 1=pågående, 2=slutförda, 3=ofullständiga.
@@ -222,7 +223,8 @@ Page {
                 }
 
                 Column {
-                    width: parent.width - episodeThumbFrame.width - parent.spacing
+                    width: parent.width - episodeThumbFrame.width - playedButton.width
+                           - 2 * parent.spacing
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.paddingSmall
 
@@ -261,6 +263,16 @@ Page {
                             return parts.join(" · ")
                         }
                     }
+                }
+
+                // Knapp: markera avsnittet som spelat (ikon med full
+                // opacitet) eller ospelat (dimmad)
+                IconButton {
+                    id: playedButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon.source: "image://theme/icon-m-accept"
+                    opacity: modelData.prog && modelData.prog.isFinished ? 1.0 : 0.35
+                    onClicked: podcastPage.toggleFinished(modelData.ep, modelData.prog)
                 }
             }
 
@@ -529,6 +541,36 @@ Page {
         pendingProgress = absClient.getAllProgress()
     }
 
+    // Knappen i listraden: markera avsnittet som spelat/ospelat.
+    // Statusen uppdateras optimistiskt lokalt (listan byggs om direkt);
+    // misslyckas anropet synas det genom att datat hämtas igen.
+    function toggleFinished(ep, prog) {
+        var finished = !(prog && prog.isFinished)
+        pendingMark = absClient.markEpisodeFinished(itemId, ep.id, finished)
+        var list = []
+        var found = false
+        for (var i = 0; i < progresses.length; i++) {
+            var p = progresses[i]
+            if (p.libraryItemId === itemId && p.episodeId === ep.id) {
+                var copy = {}
+                for (var k in p)
+                    copy[k] = p[k]
+                copy.isFinished = finished
+                list.push(copy)
+                found = true
+            } else {
+                list.push(p)
+            }
+        }
+        if (!found) {
+            list.push({ libraryItemId: itemId, episodeId: ep.id,
+                         isFinished: finished, progress: finished ? 1 : 0,
+                         lastUpdate: Math.floor(Date.now() / 1000) })
+        }
+        progresses = list
+        rebuild()
+    }
+
     onStatusChanged: {
         if (status === PageStatus.Active)
             refresh()
@@ -661,6 +703,11 @@ Page {
                 podcastPage.pendingItem = -1
             else if (id === podcastPage.pendingProgress)
                 podcastPage.pendingProgress = -1
+            else if (id === podcastPage.pendingMark) {
+                // Markeringen nådde inte servern: hämta om och visa rätt status
+                podcastPage.pendingMark = -1
+                podcastPage.refresh()
+            }
         }
     }
 }

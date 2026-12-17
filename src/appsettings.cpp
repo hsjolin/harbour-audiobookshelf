@@ -6,6 +6,7 @@ AppSettings::AppSettings(QObject *parent)
 {
     m_autoPlayNext = m_settings.value(QStringLiteral("settings/autoPlayNext"), false).toBool();
     m_queueSort = m_settings.value(QStringLiteral("settings/queueSort"), 0).toInt();
+    m_skipPlayedEpisodes = m_settings.value(QStringLiteral("settings/skipPlayedEpisodes"), false).toBool();
     m_autoMarkFinished = m_settings.value(QStringLiteral("settings/autoMarkFinished"), false).toBool();
     m_syncIntervalSec = m_settings.value(QStringLiteral("settings/syncIntervalSec"), 15).toInt();
     if (m_syncIntervalSec < 1)
@@ -31,6 +32,15 @@ void AppSettings::setQueueSort(int value)
     m_queueSort = value;
     m_settings.setValue(QStringLiteral("settings/queueSort"), value);
     emit queueSortChanged();
+}
+
+void AppSettings::setSkipPlayedEpisodes(bool value)
+{
+    if (m_skipPlayedEpisodes == value)
+        return;
+    m_skipPlayedEpisodes = value;
+    m_settings.setValue(QStringLiteral("settings/skipPlayedEpisodes"), value);
+    emit skipPlayedEpisodesChanged();
 }
 
 void AppSettings::setAutoMarkFinished(bool value)

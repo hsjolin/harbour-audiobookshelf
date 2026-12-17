@@ -14,9 +14,15 @@ Page {
     property string itemId: ""
     property string episodeId: ""
     property var item: null
+    // Avsnittets progress på servern (null = ingen progress, ospelat)
+    property var progress: null
     property int pendingItem: -1
+    property int pendingProgress: -1
+    property int pendingMark: -1
 
     property bool isPodcast: item !== null && item.mediaType === "podcast"
+
+    property bool episodeFinished: progress !== null && progress.isFinished === true
 
     // Globala marginaler (definierade i AppGlobals)
     property real pageMargin: AppGlobals.pageMargin
@@ -81,33 +87,97 @@ Page {
                     text: episode ? (episode.title || "") : ""
                 }
 
-                // Uppspelningsknapp med play-ikon, direkt under titeln
-                Item {
-                    id: playButton
+                // Uppspelningsknapp + knapp för att markera avsnittet som
+                // spelat/ospelat, direkt under titeln
+                Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Theme.itemSizeLarge
-                    height: width
-                    visible: !isPodcast || episode !== null
+                    spacing: Theme.paddingLarge
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: playMouse.pressed
-                               ? Theme.rgba(Theme.highlightBackgroundColor, 0.5)
-                               : Theme.rgba(Theme.highlightBackgroundColor, 0.25)
+                    Column {
+                        spacing: Theme.paddingSmall
+
+                        Item {
+                            id: playButton
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Theme.itemSizeLarge
+                            height: width
+                            visible: !detailsPage.isPodcast || detailsPage.episode !== null
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: playMouse.pressed
+                                       ? Theme.rgba(Theme.highlightBackgroundColor, 0.5)
+                                       : Theme.rgba(Theme.highlightBackgroundColor, 0.25)
+                            }
+
+                            Image {
+                                anchors.centerIn: parent
+                                source: "image://theme/icon-m-play"
+                                width: Theme.iconSizeMedium
+                                height: width
+                            }
+
+                            MouseArea {
+                                id: playMouse
+                                anchors.fill: parent
+                                onClicked: startPlayback()
+                            }
+                        }
+
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: playButton.visible
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.secondaryColor
+                            text: qsTr("Play")
+                        }
                     }
 
-                    Image {
-                        anchors.centerIn: parent
-                        source: "image://theme/icon-m-play"
-                        width: Theme.iconSizeMedium
-                        height: width
-                    }
+                    // Knapp: markera avsnittet som spelat (fylld cirkel) eller
+                    // ospelat; texten under visar vad ett tryck gör
+                    Column {
+                        spacing: Theme.paddingSmall
+                        visible: detailsPage.isPodcast && detailsPage.episode !== null
 
-                    MouseArea {
-                        id: playMouse
-                        anchors.fill: parent
-                        onClicked: startPlayback()
+                        Item {
+                            id: markButton
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Theme.itemSizeLarge
+                            height: width
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: markMouse.pressed
+                                       ? Theme.rgba(Theme.highlightBackgroundColor, 0.5)
+                                       : (detailsPage.episodeFinished
+                                          ? Theme.rgba(Theme.highlightBackgroundColor, 0.5)
+                                          : Theme.rgba(Theme.highlightBackgroundColor, 0.25))
+                            }
+
+                            Image {
+                                anchors.centerIn: parent
+                                source: "image://theme/icon-m-accept"
+                                width: Theme.iconSizeMedium
+                                height: width
+                            }
+
+                            MouseArea {
+                                id: markMouse
+                                anchors.fill: parent
+                                onClicked: detailsPage.toggleFinished()
+                            }
+                        }
+
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.secondaryColor
+                            text: detailsPage.episodeFinished
+                                  ? qsTr("Mark as unplayed")
+                                  : qsTr("Mark as played")
+                        }
                     }
                 }
             }
@@ -256,6 +326,25 @@ Page {
         pendingItem = absClient.getItem(itemId)
     }
 
+    // Knappen: markera avsnittet som spelat/ospelat. Statusen uppdateras
+    // optimistiskt lokalt; misslyckas anropet hämtas progressen igen.
+    function toggleFinished() {
+        if (!episode)
+            return
+        var finished = !episodeFinished
+        pendingMark = absClient.markEpisodeFinished(itemId, episode.id, finished)
+        if (progress !== null) {
+            var copy = {}
+            for (var k in progress)
+                copy[k] = progress[k]
+            copy.isFinished = finished
+            progress = copy
+        } else {
+            progress = { libraryItemId: itemId, episodeId: episode.id,
+                         isFinished: finished }
+        }
+    }
+
     onStatusChanged: {
         if (status === PageStatus.Active)
             refresh()
@@ -267,11 +356,29 @@ Page {
             if (id === detailsPage.pendingItem) {
                 detailsPage.pendingItem = -1
                 detailsPage.item = result
+                // Avsnittets progress behövs för knappens spelat/ospelat-läge.
+                // Hämtas när avsnittet är känt: det som länkades hit, annars
+                // det första i podden (podd öppnad från hyllan).
+                if (detailsPage.episode !== null && detailsPage.pendingProgress === -1)
+                    detailsPage.pendingProgress = absClient.getMediaProgress(itemId,
+                                                                             detailsPage.episode.id)
+            } else if (id === detailsPage.pendingProgress) {
+                detailsPage.pendingProgress = -1
+                detailsPage.progress = result
             }
         }
         onRequestFailed: {
             if (id === detailsPage.pendingItem)
                 detailsPage.pendingItem = -1
+            else if (id === detailsPage.pendingProgress) {
+                // 404 = ingen progress finns ännu: avsnittet är ospelat
+                detailsPage.pendingProgress = -1
+                detailsPage.progress = null
+            } else if (id === detailsPage.pendingMark) {
+                // Markeringen nådde inte servern: hämta om och visa rätt status
+                detailsPage.pendingMark = -1
+                detailsPage.refresh()
+            }
         }
     }
 }
