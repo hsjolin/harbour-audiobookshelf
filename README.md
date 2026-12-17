@@ -81,8 +81,10 @@ Appen efterliknar kärnfunktionaliteten i den officiella webbappen
   spela nästa avsnitt automatiskt + kösortering, hoppa över redan spelade
   (slutförda) avsnitt vid automatisk nästa avsnitt, markera avsnitt slutfört
   vid spårslut, synkningsintervall för position, standardfilter/sortering
-  för poddsidans avsnittslista (språkbytet aktiveras vid nästa appstart —
-  Qt 5.6 kan inte översätta om QML i runtime)
+  för poddsidans avsnittslista. Språk byts direkt i inställningssidan (utan
+  appomstart): Qt 5.6 kan inte översätta om redan skapade QML-bindningar,
+  så QML-vyn byggs om med det nya språket — inloggning, uppspelning och
+  MPRIS lever kvar och öppna sidor läses in igen
 - Startsidan uppdaterar sig varje gång den visas (gamla hyllor syns kvar
   tills nya data kommit, så sidan blinkar inte tom)
 - Uppspelning startar en playback-session (`POST /api/items/:id/play` med `forceDirectPlay`)

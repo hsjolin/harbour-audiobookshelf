@@ -86,7 +86,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("Applied the next time the app starts.")
+                text: qsTr("The change applies immediately; open pages are reloaded.")
             }
 
             Label {

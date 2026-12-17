@@ -440,8 +440,8 @@
         <translation>Språk</translation>
     </message>
     <message>
-        <source>Applied the next time the app starts.</source>
-        <translation>Aktiveras nästa gång appen startar.</translation>
+        <source>The change applies immediately; open pages are reloaded.</source>
+        <translation>Bytet slår igenom direkt; öppna sidor läses in igen.</translation>
     </message>
     <message>
         <source>Playback</source>
